@@ -1,0 +1,23 @@
+{
+    "$schema": "https://developer.joomla.org/schemas/json-schema/web_assets.json",
+    "name": "plg_content_qrzlitegallery",
+    "version": "1.0.0",
+    "license": "GPL-2.0-or-later",
+    "assets": [
+        {
+            "name": "plg_content_qrzlitegallery.gallery",
+            "type": "style",
+            "uri": "plg_content_qrzlitegallery/gallery.css",
+            "version": "1.0.0"
+        },
+        {
+            "name": "plg_content_qrzlitegallery.lightbox",
+            "type": "script",
+            "uri": "plg_content_qrzlitegallery/lightbox.js",
+            "version": "1.0.0",
+            "attributes": {
+                "defer": true
+            }
+        }
+    ]
+}

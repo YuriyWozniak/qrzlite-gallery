@@ -1,0 +1,168 @@
+/* QrzLite Gallery. The --qg- values come from the plugin's settings. */
+.qg-gallery {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--qg-gap, 14px 18px);
+    margin: var(--qg-top, 15px) 0 20px;
+    padding: 0;
+    list-style: none !important;
+}
+
+.qg-gallery li {
+    max-width: 100%;
+    margin: 0;
+    padding: 0;
+    background: none;
+}
+
+.qg-gallery li::before {
+    content: none;
+}
+
+.qg-gallery a,
+.qg-random a {
+    display: block;
+    line-height: 0;
+}
+
+.qg-gallery img {
+    box-sizing: content-box;
+    max-width: calc(100% - 2 * (var(--qg-padding, 1px) + var(--qg-border, 1px)));
+    height: auto;
+    padding: var(--qg-padding, 1px);
+    background: #fff;
+    border: var(--qg-border, 1px) solid var(--qg-color, #c8c8c8);
+    border-radius: var(--qg-radius, 3px);
+    box-shadow: var(--qg-shadow, 1px 2px 4px rgba(0, 0, 0, .18));
+}
+
+.qg-gallery a:hover img,
+.qg-gallery a:focus-visible img {
+    border-color: var(--qg-hover, #5ca80a);
+}
+
+/* A random photo; qg-frame looks like an instant photo */
+.qg-random {
+    padding: 8px 0;
+    text-align: center;
+}
+
+.qg-random a {
+    display: inline-block;
+    max-width: 100%;
+}
+
+.qg-random img {
+    max-width: 100%;
+    height: auto;
+}
+
+.qg-frame a {
+    box-sizing: border-box;
+    padding: 8px 8px 26px;
+    background: #fff;
+    border: 1px solid #d8d8d0;
+    box-shadow: 1px 2px 5px rgba(0, 0, 0, .2);
+    transform: rotate(-2deg);
+    transition: transform .2s;
+}
+
+.qg-frame a:hover,
+.qg-frame a:focus-visible {
+    transform: none;
+}
+
+a.qg-zoom[data-qg-group] {
+    cursor: zoom-in;
+}
+
+/* Lightbox: a dialog over the whole window */
+.qg-lightbox {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background: rgba(0, 0, 0, var(--qg-dark, .85));
+    border: 0;
+}
+
+.qg-lightbox[open] {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.qg-lightbox::backdrop {
+    background: none;
+}
+
+.qg-lightbox img {
+    width: auto;
+    max-width: 92vw;
+    height: auto;
+    max-height: 86vh;
+    background: #fff;
+    box-shadow: 0 0 20px rgba(0, 0, 0, .6);
+}
+
+.qg-lightbox button {
+    position: absolute;
+    padding: 10px 16px;
+    color: #fff;
+    font-size: 40px;
+    line-height: 1;
+    text-shadow: 0 0 4px #000;
+    cursor: pointer;
+    background: transparent;
+    border: 0;
+    opacity: .8;
+}
+
+.qg-lightbox button[hidden] {
+    display: none;
+}
+
+.qg-lightbox button:hover,
+.qg-lightbox button:focus-visible {
+    opacity: 1;
+}
+
+.qg-lightbox .qg-close {
+    top: 10px;
+    right: 10px;
+}
+
+.qg-lightbox .qg-previous {
+    top: 50%;
+    left: 10px;
+    transform: translateY(-50%);
+}
+
+.qg-lightbox .qg-next {
+    top: 50%;
+    right: 10px;
+    transform: translateY(-50%);
+}
+
+.qg-caption {
+    position: absolute;
+    right: 0;
+    bottom: 12px;
+    left: 0;
+    padding: 0 16px;
+    color: #ddd;
+    font-size: 14px;
+    text-align: center;
+    text-shadow: 0 0 4px #000;
+    pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .qg-frame a {
+        transition: none;
+    }
+}

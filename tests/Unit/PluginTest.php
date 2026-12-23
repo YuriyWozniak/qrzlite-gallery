@@ -1,0 +1,292 @@
+<?php
+
+namespace QrzLite\Tests\Unit;
+
+use Joomla\CMS\Application\CMSApplicationInterface;
+use Joomla\CMS\Application\CMSWebApplicationInterface;
+use Joomla\CMS\Document\FeedDocument;
+use Joomla\CMS\Document\HtmlDocument;
+use Joomla\CMS\Event\Content\ContentPrepareEvent;
+use Joomla\CMS\Factory;
+use Joomla\CMS\Language\Language;
+use Joomla\CMS\Uri\Uri;
+use Joomla\CMS\WebAsset\WebAssetManager;
+use Joomla\CMS\WebAsset\WebAssetRegistry;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+use QrzLite\Plugin\Content\Gallery\Extension\Gallery;
+use QrzLite\Tests\Support\Photos;
+
+final class PluginTest extends TestCase
+{
+    use Photos;
+
+    /** @var list<string> */
+    private array $styles = [];
+
+    /** @var array<string, mixed> */
+    private array $scriptOptions = [];
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $language = $this->createStub(Language::class);
+        $language->method('_')->willReturnCallback(static fn (string $key): string => $key === 'PLG_CONTENT_QRZLITEGALLERY_PHOTO' ? 'Photo %d' : $key);
+        Factory::$language = $language;
+        $this->siteAt('');
+    }
+
+    private function siteAt(string $base): void
+    {
+        $root = new \ReflectionProperty(Uri::class, 'root');
+        $root->setValue(null, ['prefix' => 'https://example.com', 'path' => $base]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $params
+     */
+    private function prepare(string $text, array $params = [], string $context = 'com_content.article', ?CMSApplicationInterface $app = null): string
+    {
+        return $this->prepareWith($this->plugin($params, $app), $text, $context);
+    }
+
+    private function prepareWith(Gallery $plugin, string $text, string $context = 'com_content.article'): string
+    {
+        $item = (object) ['id' => 7, 'text' => $text];
+        $plugin->onContentPrepare(new ContentPrepareEvent('onContentPrepare', [
+            'context' => $context, 'subject' => $item, 'params' => new \stdClass(), 'page' => 0,
+        ]));
+
+        return $item->text;
+    }
+
+    /**
+     * @param  array<string, mixed>  $params
+     */
+    private function plugin(array $params = [], ?CMSApplicationInterface $app = null): Gallery
+    {
+        $plugin = new Gallery(['name' => 'qrzlitegallery', 'type' => 'content', 'params' => $params]);
+        $plugin->setApplication($app ?? $this->app($this->page()));
+
+        return $plugin;
+    }
+
+    private function app(HtmlDocument|FeedDocument $document, string $client = 'site'): CMSWebApplicationInterface
+    {
+        $app = $this->createStub(CMSWebApplicationInterface::class);
+        $app->method('isClient')->willReturnCallback(static fn (string $name): bool => $name === $client);
+        $app->method('getDocument')->willReturn($document);
+        $app->method('getLanguage')->willReturn(Factory::$language);
+
+        return $app;
+    }
+
+    private function page(): HtmlDocument
+    {
+        $assets = $this->createStub(WebAssetManager::class);
+        $assets->method('getRegistry')->willReturn($this->createStub(WebAssetRegistry::class));
+        $assets->method('__call')->willReturnCallback(function (string $method, array $arguments) use ($assets): WebAssetManager {
+            $this->styles[] = $method . ' ' . $arguments[0];
+
+            return $assets;
+        });
+        $page = $this->createStub(HtmlDocument::class);
+        $page->method('getWebAssetManager')->willReturn($assets);
+        $page->method('addScriptOptions')->willReturnCallback(function (string $key, mixed $options) use ($page): HtmlDocument {
+            $this->scriptOptions[$key] = $options;
+
+            return $page;
+        });
+
+        return $page;
+    }
+
+    public function testYooGallery(): void
+    {
+        $this->photo('images/trip/old_church.jpg');
+        $this->photo('images/trip/a&b.png', 100, 50);
+
+        $html = $this->prepare('<p>Before</p><p>{yoogallery src=[/images/trip] height=[150]}</p><p>After</p>');
+
+        $this->assertMatchesRegularExpression('#^<p>Before</p><ul class="qg-gallery" role="list">.*</ul><p>After</p>$#', $html);
+        $this->assertStringContainsString('<a href="/images/trip/old_church.jpg" title="Old Church" data-qg-group="qg', $html);
+        $this->assertStringContainsString('<img src="/images/trip/thumbs/thumb_old_church.jpg" alt="Old Church" width="200" height="150" loading="lazy"', $html);
+        $this->assertStringContainsString('<a href="/images/trip/a%26b.png" title="A&amp;B"', $html);
+        $this->assertStringContainsString('width="100" height="50"', $html);
+        $this->assertContains('useStyle plg_content_qrzlitegallery.gallery', $this->styles);
+        $this->assertContains('useScript plg_content_qrzlitegallery.lightbox', $this->styles);
+        $this->assertTrue($this->scriptOptions['plg_content_qrzlitegallery']['counter']);
+    }
+
+    public function testTheAssetsAreAddedOnce(): void
+    {
+        $this->photo('images/trip/a.jpg');
+        $plugin = $this->plugin();
+        $first  = $this->prepareWith($plugin, '{gallery}trip{/gallery}');
+        $second = $this->prepareWith($plugin, '{gallery}trip{/gallery}');
+
+        $this->assertCount(3, $this->styles);
+        $this->assertNotSame($first, $second, 'Two galleries of one folder are two series');
+    }
+
+    public function testGalleryTagStartsFromTheBaseFolder(): void
+    {
+        $this->photo('images/stories/trip/a.jpg');
+
+        $this->assertStringContainsString('/images/stories/trip/a.jpg', $this->prepare('{gallery} trip/ {/gallery}', ['base_folder' => 'images/stories']));
+        $this->assertStringContainsString('/images/stories/trip/a.jpg', $this->prepare('{gallery}<span>stories/trip</span>{/gallery}'));
+        $this->assertSame('', $this->prepare('{gallery}{/gallery}'));
+    }
+
+    public function testASiteInAFolder(): void
+    {
+        $this->siteAt('/joomla');
+        $this->photo('images/trip/a.jpg');
+        $html = $this->prepare('{gallery}trip{/gallery}<img class="big" src="/joomla/images/trip/a.jpg">', ['zoom' => 1, 'zoom_class' => 'big']);
+
+        $this->assertStringContainsString('<a href="/joomla/images/trip/a.jpg" title="A"', $html);
+        $this->assertStringContainsString('src="/joomla/images/trip/thumbs/thumb_a.jpg"', $html);
+        $this->assertStringContainsString('<a href="/joomla/images/trip/a.jpg" class="qg-zoom"', $html);
+    }
+
+    public function testRandomPhoto(): void
+    {
+        $this->photo('images/trip/a.jpg');
+
+        foreach (['{kfrandom src=[/images/trip/] width=[140]}', '{galleryrandom src=[/images/trip/] width=[140]}'] as $tag) {
+            $this->assertMatchesRegularExpression('#^<div class="qg-random qg-frame"><a href="/images/trip/a.jpg".* width="140" height="105"#', $this->prepare($tag));
+        }
+
+        $this->assertStringStartsWith('<div class="qg-random">', $this->prepare('{galleryrandom}', ['base_folder' => 'images/trip', 'random_frame' => 0]));
+        $this->assertSame('', $this->prepare('{galleryrandom src=[/images/none]}'));
+    }
+
+    public function testATagInsideAParagraphWithTextKeepsTheParagraph(): void
+    {
+        $this->assertSame('<p>See </p>', $this->prepare('<p>See {gallery}none{/gallery}</p>'));
+        $this->assertSame('<p> and more</p>', $this->prepare('<p>{gallery}none{/gallery} and more</p>'));
+        $this->assertSame('', $this->prepare('<p style="text-align:center">&nbsp;{gallery}none{/gallery}&nbsp;</p>'));
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function refused(): array
+    {
+        return [
+            'outside images' => ['{yoogallery src=[/administrator]}'],
+            'up'             => ['{yoogallery src=[/images/../media]}'],
+            'up from base'   => ['{gallery}../media{/gallery}'],
+            'encoded up'     => ['{gallery}&#46;&#46;/media{/gallery}'],
+            'no folder'      => ['{yoogallery width=[200]}'],
+        ];
+    }
+
+    #[DataProvider('refused')]
+    public function testRefusedFolders(string $tag): void
+    {
+        $this->photo('images/a.jpg');
+        $this->assertSame('', $this->prepare($tag));
+    }
+
+    public function testFilesThatAreNoImagesAreLeftOut(): void
+    {
+        mkdir(JPATH_ROOT . '/images/trip', 0777, true);
+        file_put_contents(JPATH_ROOT . '/images/trip/a.jpg', 'text');
+
+        $this->assertSame('', $this->prepare('{gallery}trip{/gallery}'));
+        $this->assertSame('', $this->prepare('{galleryrandom src=[images/trip]}'));
+    }
+
+    public function testATagThatIsOffStays(): void
+    {
+        $this->photo('images/trip/a.jpg');
+        $this->assertSame('{gallery}trip{/gallery}', $this->prepare('{gallery}trip{/gallery}', ['tag_gallery' => 0]));
+        $this->assertSame([], $this->styles);
+    }
+
+    /**
+     * @return array<string, array{string, string, string}>
+     */
+    public static function titles(): array
+    {
+        return [
+            'words'    => ['words', ' title="Стара Церква-2"', 'alt="Стара Церква-2"'],
+            'sentence' => ['sentence', ' title="Стара церква 2"', 'alt="Стара церква 2"'],
+            'file'     => ['file', ' title="стара_церква-2"', 'alt="стара_церква-2"'],
+            'none'     => ['none', '', 'alt="Photo 1"'],
+        ];
+    }
+
+    #[DataProvider('titles')]
+    public function testTitles(string $titles, string $title, string $alt): void
+    {
+        $this->photo('images/trip/стара_церква-2.jpg');
+        $html = $this->prepare('{gallery}trip{/gallery}', ['titles' => $titles, 'css_class' => 'vv']);
+
+        $this->assertStringContainsString('.jpg"' . $title . ' data-qg-group', $html);
+        $this->assertStringContainsString($alt, $html);
+        $this->assertStringContainsString('<ul class="qg-gallery vv"', $html);
+    }
+
+    public function testWithoutTheLightbox(): void
+    {
+        $this->photo('images/trip/a.jpg');
+
+        $this->assertStringNotContainsString('data-qg-group', $this->prepare('{gallery}trip{/gallery}', ['lightbox' => 0]));
+        $this->assertCount(2, $this->styles);
+        $this->assertSame([], $this->scriptOptions);
+    }
+
+    public function testSinglePhotos(): void
+    {
+        $this->photo('images/trip/a b.jpg');
+        $this->photo('images/trip/thumbs/thumb_a b.jpg', 180, 135);
+        $this->photo('images/trip/c.jpg');
+        $on = ['zoom' => 1];
+
+        $this->assertStringStartsWith(
+            '<a href="/images/trip/a%20b.jpg" class="qg-zoom" title="A &quot;B&quot;" data-qg-group="qg',
+            $this->prepare('<img class="left smartresize" src="images/trip/thumbs/thumb_a%20b.jpg#joomlaImage://x" alt="A &quot;B&quot;">', $on)
+        );
+        $this->assertStringContainsString('<a href="/images/trip/c.jpg"', $this->prepare("<img class='smartresize' src='/images/trip/c.jpg'>", $on));
+        $this->assertStringContainsString('<a href="https://example.org/x.jpg?a=1&amp;b=2"', $this->prepare('<img src="https://example.org/x.jpg?a=1&amp;b=2" class="smartresize">', $on));
+
+        // Nothing to do: another class, already a link, no address, the setting is off
+        foreach (['<img class="nosmartresize" src="images/trip/c.jpg">', '<a href="/x"><img class="smartresize" src="images/trip/c.jpg"></a>', '<img class="smartresize">'] as $html) {
+            $this->assertSame($html, $this->prepare($html, $on));
+        }
+
+        $html = '<img class="smartresize" src="images/trip/c.jpg">';
+        $this->assertSame($html, $this->prepare($html));
+    }
+
+    public function testALostThumbnailOfASinglePhotoIsMadeAgain(): void
+    {
+        $this->photo('images/trip/a.jpg');
+        $html = $this->prepare('<img class="smartresize" src="/images/trip/thumbs/thumb_a.jpg" width="180">', ['zoom' => 1]);
+
+        $this->assertStringContainsString('src="/images/trip/thumbs/thumb_a.jpg"', $html);
+        $this->assertSame([180, 135], $this->sizeOf('images/trip/thumbs/thumb_a.jpg'));
+
+        // The photo is gone as well
+        $lost = '<img class="smartresize" src="/images/trip/thumbs/thumb_x.jpg">';
+        $this->assertStringContainsString('<a href="/images/trip/thumbs/thumb_x.jpg"', $this->prepare($lost, ['zoom' => 1]));
+    }
+
+    public function testTheSearchIndexAndFeedsGetNoTags(): void
+    {
+        $this->photo('images/trip/a.jpg');
+        $text = '<p>Text</p><p>{gallery}trip{/gallery}</p>{kfrandom src=[/images/trip]}{yoogallery src=[/images/trip]}';
+
+        $this->assertSame('<p>Text</p>', $this->prepare($text, [], 'com_finder.indexer', $this->app($this->page(), 'administrator')));
+        $this->assertSame('<p>Text</p>', $this->prepare($text, [], 'com_content.category', $this->app($this->createStub(FeedDocument::class))));
+        $this->assertSame([], $this->styles);
+    }
+
+    public function testTheAdministratorAndOtherItemsStayAsTheyAre(): void
+    {
+        $this->assertSame('{gallery}trip{/gallery}', $this->prepare('{gallery}trip{/gallery}', [], 'com_content.article', $this->app($this->page(), 'administrator')));
+        $this->assertSame('', $this->prepare(''));
+    }
+}

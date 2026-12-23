@@ -189,7 +189,7 @@ If your template has styles for the old gallery's CSS class, put that class in *
 
 | What you see | Why, and what to do |
 |---|---|
-| The tag itself is on the page | The plugin or that tag is off, or the text comes from a place where Joomla does not prepare content (in a module: **Prepare Content**) |
+| The tag itself is on the page | The plugin is off, or the text comes from a place where Joomla does not prepare content (in a module: **Prepare Content**) |
 | Nothing in place of the tag | The folder does not exist, has no photos or is not inside `images/`. Upper and lower case matter on most servers |
 | Photos load slowly and `thumbs` stays empty | PHP may not write to the folder, or the `gd` extension is missing (*System → System Information*) |
 | One photo has no thumbnail | It is too large for PHP's `memory_limit`: about 5 bytes per pixel are needed, 250 MB for 50 megapixels. Upload it smaller |

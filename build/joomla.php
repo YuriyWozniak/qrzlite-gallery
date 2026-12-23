@@ -6,11 +6,11 @@
  *   php build/joomla.php            # the version in JOOMLA_VERSION, else the default below
  *   php build/joomla.php 6.2.1
  *
- * Prints the folder. Only the libraries are extracted from the full package.
+ * Prints the folder. Only the PARTS that the tests need are extracted from the full package.
  */
 
 const DEFAULT_VERSION = '5.4.11';
-const PARTS           = ['libraries/'];
+const PARTS           = ['libraries/', 'components/com_content/src/Helper/'];
 
 $version = $argv[1] ?? (getenv('JOOMLA_VERSION') ?: DEFAULT_VERSION);
 
@@ -22,7 +22,7 @@ if (!preg_match('/^\d+\.\d+\.\d+$/', $version)) {
 $cache  = \dirname(__DIR__) . '/.cache/joomla';
 $folder = $cache . '/' . $version;
 
-if (is_file($folder . '/.complete')) {
+if (is_file($folder . '/.complete') && file_get_contents($folder . '/.complete') === implode("\n", PARTS)) {
     echo $folder, "\n";
     exit(0);
 }
@@ -74,7 +74,7 @@ if (!$names || !$zip->extractTo($folder, $names)) {
 }
 
 $zip->close();
-touch($folder . '/.complete');
+file_put_contents($folder . '/.complete', implode("\n", PARTS));
 unlink($zipFile);
 
 echo $folder, "\n";

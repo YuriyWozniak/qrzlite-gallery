@@ -78,4 +78,9 @@ foreach (
 
 require_once $joomla . '/libraries/vendor/autoload.php';
 
+// Joomla registers its components itself; the plugin needs one class of com_content
+if (is_file($joomla . '/components/com_content/src/Helper/RouteHelper.php')) {
+    require_once $joomla . '/components/com_content/src/Helper/RouteHelper.php';
+}
+
 return $site;

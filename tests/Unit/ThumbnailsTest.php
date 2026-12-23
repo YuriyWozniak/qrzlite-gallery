@@ -81,6 +81,26 @@ final class ThumbnailsTest extends TestCase
         }
     }
 
+    public function testACroppedThumbnailIsTheMiddleOfThePhoto(): void
+    {
+        $photo = $this->photo('images/trip/a.jpg', 400, 400, 250);
+        $image = imagecreatefromjpeg($photo);
+        $this->assertNotFalse($image);
+        imagefilledrectangle($image, 0, 0, 399, 60, 0);
+        imagejpeg($image, $photo);
+        $size       = new Size(Size::CROP, 160, 100);
+        $thumbnails = new Thumbnails('thumb_', 82);
+
+        $this->assertSame(['thumbs/thumb_a.jpg', 160, 100], $thumbnails->get(self::DIR, 'a.jpg', $size));
+        $this->assertSame([160, 100], $this->sizeOf('images/trip/thumbs/thumb_a.jpg'));
+        $thumb = imagecreatefromjpeg(self::DIR . '/thumbs/thumb_a.jpg');
+        $this->assertNotFalse($thumb);
+        $this->assertGreaterThan(200, (int) imagecolorat($thumb, 80, 3) & 0xff, 'The dark top is cut off');
+        $this->assertSame('c160x100', $size->name());
+        $this->assertSame([160, 60], $size->of(400, 60), 'Not high enough: only the sides are cut');
+        $this->assertSame([90, 60], $size->of(90, 60), 'Not enlarged');
+    }
+
     public function testAReplacedPhotoGetsANewThumbnail(): void
     {
         $photo = $this->photo('images/trip/a.jpg', 400, 300, 0);

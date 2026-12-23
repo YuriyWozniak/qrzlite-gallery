@@ -84,7 +84,7 @@ final class PackageTest extends TestCase
         $form = new Options(new Registry($defaults));
         $code = new Options(new Registry());
 
-        foreach (['css', 'size', 'thumbnails', 'titles', 'cssClass', 'zoomClass'] as $method) {
+        foreach (['css', 'size', 'listSize', 'thumbnails', 'titles', 'cssClass', 'zoomClass'] as $method) {
             $this->assertEquals($code->$method(), $form->$method(), $method);
         }
     }

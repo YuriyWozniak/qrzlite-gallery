@@ -55,6 +55,17 @@ has "a single photo opens" '<a href="/images/trip/river.jpg" class="qg-zoom" tit
 has "the size of the settings" 'src="/images/trip/thumbs/l120/thumb_river.jpg" alt="River" width="120" height="90"'
 has "the size of the tag" 'src="/images/trip/thumbs/thumb_river.jpg" alt="River" width="200" height="150"'
 
+params '{}'
+text=$(php "$here/article.php" "$site" "In text" '<p>{qrzlitegallery}A <img class="caption" src="images/trip/river.jpg" title="The river" /> B{/qrzlitegallery}</p><hr id="system-readmore" /><p>{qrzlitegallery}</p><p><img src="images/trip/old_church.jpg" alt="Church" /></p><p>{/qrzlitegallery}</p>')
+get "?option=com_content&view=article&id=$text&catid=2"
+has "a photo in the text" 'A <span class="qg-photo" style="--qg-width:200px;"><a href="/images/trip/river.jpg" class="qg-zoom" title="The river"'
+has "its caption" '<span class="qg-photo-caption">The river</span></span> B</p>'
+has "a photo after Read More" '<p><span class="qg-photo" style="--qg-width:200px;"><a href="/images/trip/old_church.jpg"'
+hasnot "no end tag is left" 'qrzlitegallery}'
+get "?option=com_content&view=category&layout=blog&id=2"
+has "cut in a list" 'src="/images/trip/thumbs/c160x100/thumb_river.jpg" alt="The river" width="160" height="100"'
+grep -qE '<a href="[^"]*in-text[^"]*"><img src="/images/trip/thumbs/c160x100/' "$work/page.html" || { grep -n c160x100 "$work/page.html"; fail "the photo in a list does not lead to the article"; }
+
 params '{"lightbox":"0"}'
 get "$page"
 hasnot "no script without the lightbox" 'lightbox.js'

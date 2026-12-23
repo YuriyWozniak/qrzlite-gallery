@@ -18,8 +18,12 @@ final class Size
     public const WIDTH   = 'width';
     public const HEIGHT  = 'height';
     public const LONGEST = 'longest';
+    public const CROP    = 'crop';
 
-    public function __construct(public readonly string $side, public readonly int $pixels)
+    /**
+     * @param  int  $cropHeight  Only with CROP: $pixels is the width then, and what does not fit is cut off
+     */
+    public function __construct(public readonly string $side, public readonly int $pixels, public readonly int $cropHeight = 0)
     {
     }
 
@@ -51,11 +55,11 @@ final class Size
     }
 
     /**
-     * The name of the folder for thumbnails of this size: w200, h150 or l200.
+     * The name of the folder for thumbnails of this size: w200, h150, l200 or c160x100.
      */
     public function name(): string
     {
-        return $this->side[0] . $this->pixels;
+        return $this->side[0] . $this->pixels . ($this->side === self::CROP ? 'x' . $this->cropHeight : '');
     }
 
     private function factor(int $width, int $height): float
@@ -63,6 +67,7 @@ final class Size
         return $this->pixels / match ($this->side) {
             self::HEIGHT  => $height,
             self::LONGEST => max($width, $height),
+            self::CROP    => min($width, $height * $this->pixels / $this->cropHeight),
             default       => $width,
         };
     }
@@ -72,6 +77,8 @@ final class Size
      */
     private function scale(int $width, int $height, float $factor): array
     {
-        return [max(1, (int) round($width * $factor)), max(1, (int) round($height * $factor))];
+        $size = [max(1, (int) round($width * $factor)), max(1, (int) round($height * $factor))];
+
+        return $this->side === self::CROP ? [min($this->pixels, $size[0]), min($this->cropHeight, $size[1])] : $size;
     }
 }

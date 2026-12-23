@@ -12,6 +12,8 @@ use Joomla\CMS\Event\Content\ContentPrepareEvent;
 use Joomla\CMS\Event\PageCache\IsExcludedEvent;
 use Joomla\CMS\Factory;
 use Joomla\CMS\Language\Language;
+use Joomla\CMS\Router\Route;
+use Joomla\CMS\Router\SiteRouter;
 use Joomla\CMS\Uri\Uri;
 use Joomla\CMS\WebAsset\WebAssetManager;
 use Joomla\CMS\WebAsset\WebAssetRegistry;
@@ -288,6 +290,71 @@ final class PluginTest extends TestCase
         // The photo is gone as well
         $lost = '<img class="smartresize" src="/images/trip/thumbs/thumb_x.jpg">';
         $this->assertStringContainsString('<a href="/images/trip/thumbs/thumb_x.jpg"', $this->prepare($lost, ['zoom' => 1]));
+    }
+
+    public function testPhotosInTheTextStayInTheirPlaces(): void
+    {
+        $this->photo('images/trip/castle.jpg');
+        $this->photo('images/trip/gate.jpg');
+
+        $html = $this->prepare(
+            '<p>{qrzlitegallery width="100"}</p><p>The <img class="caption left" src="/images/trip/castle.jpg" title="Castle &amp; hill" alt=""'
+            . ' style="width: 90px; float: right; margin-left: 5px"> stands</p><p>{/qrzlitegallery}</p>'
+            . '<p>and {qrzlitegallery}<img src="images/trip/gate.jpg" border="0">{/qrzlitegallery} too <img src="images/trip/gate.jpg"></p>'
+        );
+
+        $this->assertMatchesRegularExpression('#^<p>The <span .*</span></span> stands</p><p>and <span .*</span> too <img src="images/trip/gate.jpg"></p>$#', $html);
+        $this->assertStringContainsString('<span class="qg-photo left" style="--qg-width:100px;float: right;margin-left: 5px;"><a href="/images/trip/castle.jpg" class="qg-zoom" title="Castle &amp; hill"', $html);
+        $this->assertStringContainsString('<img src="/images/trip/thumbs/thumb_castle.jpg" alt="Castle &amp; hill" width="100" height="75" loading="lazy" decoding="async"></a>', $html);
+        $this->assertStringContainsString('<span class="qg-photo-caption">Castle &amp; hill</span>', $html);
+        $this->assertStringContainsString('alt="Photo 1" width="200" height="150"', $html);
+        $this->assertSame(1, substr_count($html, 'qg-photo-caption'));
+        preg_match_all('/data-qg-group="(\w+)"/', $html, $groups);
+        $this->assertCount(2, $groups[1]);
+        $this->assertCount(1, array_unique($groups[1]), 'One series in one text');
+        $this->assertContains('useScript plg_content_qrzlitegallery.lightbox', $this->styles);
+    }
+
+    public function testWhatIsLeftAloneInTheText(): void
+    {
+        $this->photo('images/trip/small.jpg', 150, 100);
+        $this->photo('images/trip/a.jpg');
+        file_put_contents(JPATH_ROOT . '/images/trip/broken.jpg', 'no image');
+        $same = '<img src="https://example.org/a.jpg"><a href="/x"><img src="images/trip/a.jpg"></a><img src="images/trip/none.jpg"><img src="images/trip/broken.jpg"><img src="media/a.jpg"><img alt="x">';
+
+        $this->assertSame($same, $this->prepare('{qrzlitegallery}' . $same . '{/qrzlitegallery}'));
+        $this->assertSame(
+            '<span class="qg-photo qg-small" style="--qg-width:150px;"><img src="/images/trip/small.jpg" alt="" width="150" height="100" loading="lazy" decoding="async"></span>',
+            $this->prepare('{qrzlitegallery}<img src="images/trip/small.jpg">{/qrzlitegallery}')
+        );
+    }
+
+    public function testATagWithAFolderDoesNotReachForAnEndTag(): void
+    {
+        $this->photo('images/trip/a.jpg');
+        $this->photo('images/one/b.jpg');
+
+        $html = $this->prepare('{qrzlitegallery folder="images/trip"}<p><img src="images/one/b.jpg"></p>{qrzlitegallery}<img src="images/one/b.jpg">{/qrzlitegallery}');
+        $this->assertMatchesRegularExpression('#^<ul .*</ul><p><img src="images/one/b.jpg"></p><span .*</span>$#', $html);
+
+        $html = $this->prepare('{qrzlitegallery folder="images/trip"}<img src="images/one/b.jpg">{/qrzlitegallery}');
+        $this->assertMatchesRegularExpression('#^<ul .*</ul><img src="images/one/b.jpg">$#', $html);
+        $this->assertSame('<p>a</p>b', $this->prepare('<p>a</p>{/qrzlitegallery}{qrzlitegallery}b'));
+    }
+
+    public function testPhotosInAListLeadToTheArticle(): void
+    {
+        $this->photo('images/trip/a.jpg');
+        $router = $this->createStub(SiteRouter::class);
+        $router->method('build')->willReturnCallback(static fn (string $url): Uri => new Uri($url));
+        (new \ReflectionProperty(Route::class, '_router'))->setValue(null, ['site' => $router]);
+        $item = (object) ['text' => '{qrzlitegallery}<img src="images/trip/a.jpg" title="A">{/qrzlitegallery}', 'slug' => '7:trip', 'catid' => 2, 'language' => '*'];
+        $this->plugin()->onContentPrepare(new ContentPrepareEvent('onContentPrepare', [
+            'context' => 'com_content.category', 'subject' => $item, 'params' => new \stdClass(), 'page' => 0,
+        ]));
+
+        $this->assertMatchesRegularExpression('#<a href="[^"]*view=article&amp;id=7:trip&amp;catid=2"><img src="/images/trip/thumbs/thumb_a.jpg" alt="A" width="160" height="100"#', $item->text);
+        $this->assertStringNotContainsString('data-qg-group', $item->text);
     }
 
     public function testTheSearchIndexAndFeedsGetNoTags(): void

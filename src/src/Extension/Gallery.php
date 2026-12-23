@@ -19,7 +19,9 @@ use Joomla\CMS\Event\Content\ContentPrepareEvent;
 use Joomla\CMS\Event\PageCache\IsExcludedEvent;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\Plugin\CMSPlugin;
+use Joomla\CMS\Router\Route;
 use Joomla\CMS\Uri\Uri;
+use Joomla\Component\Content\Site\Helper\RouteHelper;
 use Joomla\Event\SubscriberInterface;
 use QrzLite\Plugin\Content\Gallery\Gallery\Options;
 use QrzLite\Plugin\Content\Gallery\Gallery\Renderer;
@@ -30,6 +32,10 @@ use QrzLite\Plugin\Content\Gallery\Gallery\Renderer;
  *   {qrzlitegallery folder="images/trip"}               all photos of a folder
  *   {qrzlitegallery folder="images/trip" width="140"}   the same with another thumbnail size (or height="...")
  *   {qrzlitegallery folder="images/trip" random="1"}    one random photo
+ *
+ * photos that stay where they are in the text:
+ *
+ *   {qrzlitegallery}<p>Words <img src="images/trip/a.jpg"> words</p>{/qrzlitegallery}
  *
  * and single photos with a CSS class that open full size.
  */
@@ -69,7 +75,7 @@ final class Gallery extends CMSPlugin implements SubscriberInterface, CacheContr
 
         // The search index needs the words of the article only. It is also built in the administrator and the console.
         if ($event->getContext() === 'com_finder.indexer') {
-            $item->text = $this->replaceTags($item->text, static fn (): string => '');
+            $item->text = $this->withoutTags($item->text);
 
             return;
         }
@@ -84,15 +90,27 @@ final class Gallery extends CMSPlugin implements SubscriberInterface, CacheContr
 
         // Feeds and other formats have no styles and no lightbox
         if (!$document instanceof HtmlDocument) {
-            $item->text = $this->replaceTags($item->text, static fn (): string => '');
+            $item->text = $this->withoutTags($item->text);
 
             return;
         }
 
         $renderer = $this->renderer ??= new Renderer($options, JPATH_ROOT, rtrim(Uri::root(true), '/'));
         $before   = $item->text;
-        $text     = $this->replaceTags(
-            $before,
+        $text     = $before;
+
+        if (str_contains($text, '{/' . self::TAG . '}')) {
+            $this->loadLanguage();
+            $article = $this->listedArticle($event->getContext(), $item);
+            $series  = $renderer->series();
+            $text    = $this->replacePairs(
+                $text,
+                static fn (array $tag, string $html): string => $renderer->photosInText($html, $tag, $series, $article)
+            );
+        }
+
+        $text = $this->replaceTags(
+            $text,
             function (array $tag) use ($renderer): string {
                 $this->loadLanguage();
                 $folder = $tag['folder'] ?? '';
@@ -150,6 +168,51 @@ final class Gallery extends CMSPlugin implements SubscriberInterface, CacheContr
     private function isComplete(): bool
     {
         return $this->renderer === null || $this->renderer->isComplete();
+    }
+
+    /**
+     * The address of an article that is shown in a list of articles, or null on the article's own page.
+     */
+    private function listedArticle(string $context, object $item): ?string
+    {
+        if (!\in_array($context, ['com_content.category', 'com_content.featured'], true) || empty($item->slug) || empty($item->catid)) {
+            return null;
+        }
+
+        // @phpstan-ignore argument.type (Joomla itself passes "id:alias" here, which saves the router a query)
+        return Route::link('site', RouteHelper::getArticleRoute((string) $item->slug, (int) $item->catid, (string) ($item->language ?? '')), false);
+    }
+
+    private function withoutTags(string $text): string
+    {
+        $text = $this->replacePairs($text, static fn (array $tag, string $html): string => $html);
+
+        return $this->replaceTags($text, static fn (): string => '');
+    }
+
+    /**
+     * Replaces {qrzlitegallery}...{/qrzlitegallery}. Either tag alone in a paragraph takes the paragraph with it.
+     *
+     * @param  callable(array<string, string>, string): string  $replace  Gets what the first tag says and the HTML between
+     */
+    private function replacePairs(string $text, callable $replace): string
+    {
+        $space = '(?:\s|&nbsp;)*';
+        $close = '\{/' . self::TAG . '\}';
+        $text  = preg_replace_callback(
+            '#(?<open><p\b[^>]*>' . $space . ')?\{' . self::TAG . '\b(?<attributes>[^}]*)\}(?(open)' . $space . '</p>)'
+            . '(?<html>(?:(?!\{' . self::TAG . '\b|(?:<p\b[^>]*>' . $space . ')?' . $close . ').)*+)'
+            . '(?<last><p\b[^>]*>' . $space . ')?' . $close . '(?(last)' . $space . '</p>)#s',
+            static function (array $match) use ($replace): string {
+                $tag = self::attributes($match['attributes']);
+
+                // A gallery of a folder with an end tag too many
+                return isset($tag['folder']) ? '{' . self::TAG . $match['attributes'] . '}' . $match['html'] : $replace($tag, $match['html']);
+            },
+            $text
+        ) ?? $text;
+
+        return str_replace('{/' . self::TAG . '}', '', $text);
     }
 
     /**

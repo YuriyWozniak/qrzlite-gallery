@@ -53,6 +53,14 @@ final class Options
         return new Size($this->choice('size_by', [Size::WIDTH, Size::HEIGHT, Size::LONGEST]), $this->number('size', 200, 20, 2000));
     }
 
+    /**
+     * The size of photos in the text of an article where articles are listed: cut to one size.
+     */
+    public function listSize(): Size
+    {
+        return new Size(Size::CROP, $this->number('list_width', 160, 20, 2000), $this->number('list_height', 100, 20, 2000));
+    }
+
     public function thumbnails(): Thumbnails
     {
         return new Thumbnails(

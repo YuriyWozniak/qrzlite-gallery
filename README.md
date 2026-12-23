@@ -7,6 +7,8 @@ A Joomla 5 and 6 content plugin that shows folders of photos as galleries, with 
 ```
 
 - **From folders.** Put photos in a folder below `images/` and name it in the tag. No albums to manage, no database.
+- **In the text.** Put `{qrzlitegallery}` and `{/qrzlitegallery}` around images in an article, and they become
+  thumbnails in their places, with captions.
 - **Thumbnails** are made on the first views, next to the photos, and again when a photo is replaced.
 - **Lightbox** without jQuery: arrow keys, swipe, Esc, photo counter, titles. Without JavaScript the links open the
   photos.

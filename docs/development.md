@@ -25,7 +25,7 @@ storage.
 |---|---|---|
 | `Extension\Gallery` | listens to Joomla's events, finds the tag, adds the assets, keeps unfinished pages out of caches | yes |
 | `Gallery\Options` | the settings, checked: a wrong value counts as the default | only `Registry` |
-| `Gallery\Renderer` | the HTML of galleries, random photos and single photos | only `Text` |
+| `Gallery\Renderer` | the HTML of galleries, random photos, photos in a text and single photos | only `Text` |
 | `Gallery\Folder` | a folder inside `images/` and its photos; refuses every other path | no |
 | `Gallery\Size` | a thumbnail size, and whether a file has it | no |
 | `Gallery\Thumbnails` | finds and makes thumbnails | no |

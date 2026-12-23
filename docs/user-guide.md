@@ -32,6 +32,27 @@ with **Prepare Content** on.
 - The tag is left out of the Smart Search index. Joomla's own category feeds do not run content plugins, so a tag in
   an intro text shows there as it is.
 
+### Photos in the text
+
+Images that belong to a place in the text stay there. Put the tag around them, with an end tag:
+
+```
+{qrzlitegallery}
+<p>The castle <img src="images/trip/castle.jpg" class="caption" title="The castle in 1930"> stands on a hill.</p>
+{/qrzlitegallery}
+```
+
+In the editor you see the images themselves between the two tags. On the site each becomes a thumbnail that opens full size.
+
+- `width` or `height` in the first tag sets the size of these thumbnails, like for a folder.
+- All photos between such tags in one article are one series in the lightbox.
+- An image with the CSS class `caption` shows its **title** below it.
+- The thumbnail keeps the image's other CSS classes, and `float`, `margin` and `vertical-align` of its style.
+- A photo that is no larger than its thumbnail is shown as it is, without a link.
+- Images of other sites, and images that already are links, stay as they are.
+- Where articles are listed, such as a category blog, the photos are cut to the size in the settings and lead to the
+  article. An intro text and the text after *Read More* each need tags of their own.
+
 ### Single photos
 
 With **Enlarge Single Photos** on, a click on an image with a CSS class of your choice (`smartresize` by default) opens
@@ -84,6 +105,12 @@ The preview beside the fields changes as you type; nothing is on the site until 
 Visitors move with the arrow keys, the buttons, a click on the photo or a swipe, and close with Esc, the button or a
 click beside the photo.
 
+### Photos in Text
+
+| Setting | Default | What it does |
+|---|---|---|
+| Width in Lists, Height in Lists | 160, 100 px | The size of [photos in the text](#photos-in-the-text) where articles are listed, 20 to 2000. What does not fit is cut off |
+
 ### Single Photos
 
 | Setting | Default | What it does |
@@ -97,7 +124,8 @@ A thumbnail is `<folder>/thumbs/thumb_<photo>` or `<folder>/thumbs/<photo>`, see
 right size is used as it is.
 
 When that file has another size, because a tag asks for one or the setting changed, the thumbnail goes to a folder of
-its own: `thumbs/w140/` (width), `thumbs/h200/` (height) or `thumbs/l200/` (longest side). So the plugin never replaces
+its own: `thumbs/w140/` (width), `thumbs/h200/` (height), `thumbs/l200/` (longest side) or
+`thumbs/c160x100/` (cut, for lists). So the plugin never replaces
 a thumbnail with one of another size.
 
 - A photo replaced by a newer file gets a new thumbnail.
@@ -111,7 +139,8 @@ new gallery yourself a few times before you announce it: when every photo has it
 
 ## Styles of your own
 
-Every gallery is `<ul class="qg-gallery">` and every random photo `<div class="qg-random">`. The settings are CSS custom
+Every gallery is `<ul class="qg-gallery">`, every random photo `<div class="qg-random">` and every photo in the text
+`<span class="qg-photo">` (with `qg-small` when it is too small to enlarge). The settings are CSS custom
 properties, so a template can change one of them for a part of the site:
 
 ```css

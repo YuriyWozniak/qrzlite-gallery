@@ -131,6 +131,19 @@ test('a single photo opens full size', async ({ page }) => {
   await photo(page, 'a_first');
 });
 
+test('photos in the text: one series, a caption as wide as the photo', async ({ page }) => {
+  setParams();
+  await page.goto(process.env.TEXT_PAGE);
+  const photo = await page.locator('.qg-photo img').first().boundingBox();
+  const caption = await page.locator('.qg-photo-caption').boundingBox();
+  expect(photo.width).toBe(204);
+  expect(caption.width).toBeLessThanOrEqual(photo.width);
+  await page.locator('.qg-photo a').first().click();
+  await expect(page.locator('.qg-caption')).toHaveText('1 / 2');
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('.qg-lightbox img')).toHaveAttribute('src', /b_second\.jpg$/);
+});
+
 test('a gallery fits a phone', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await open(page, { size: '900', border: '10', padding: '10' });

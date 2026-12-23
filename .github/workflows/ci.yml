@@ -23,7 +23,7 @@ jobs:
       - uses: actions/cache@v6
         with:
           path: .cache/joomla
-          key: joomla-5.4.11-6.2.1
+          key: joomla-5.4.11-6.2.1-${{ hashFiles('build/joomla.php') }}
       - run: composer install --no-interaction --no-progress
       - name: PHP syntax
         run: composer lint:syntax
@@ -72,7 +72,7 @@ jobs:
       - uses: actions/cache@v6
         with:
           path: .cache/joomla/${{ matrix.joomla }}
-          key: joomla-${{ matrix.joomla }}
+          key: joomla-${{ matrix.joomla }}-${{ hashFiles('build/joomla.php') }}
       - run: composer install --no-interaction --no-progress
       - run: php build/joomla.php ${{ matrix.joomla }}
       - name: Unit tests
@@ -93,7 +93,7 @@ jobs:
       - uses: actions/cache@v6
         with:
           path: .cache/joomla/6.2.1
-          key: joomla-6.2.1
+          key: joomla-6.2.1-${{ hashFiles('build/joomla.php') }}
       - run: composer install --no-interaction --no-progress
       - run: php build/joomla.php 6.2.1
       - name: Unit tests with coverage

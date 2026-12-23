@@ -122,7 +122,7 @@ final class Thumbnails
         }
 
         $start = hrtime(true);
-        $made  = $this->make($photo, $dir . '/' . $target, $type, $orientation, $w, $h);
+        $made  = $this->make($photo, $dir . '/' . $target, $type, $orientation, $w, $h, $size->side === Size::CROP);
         $this->spent += (hrtime(true) - $start) / 1e9;
 
         return [$made ? $target : $file, $w, $h];
@@ -133,7 +133,7 @@ final class Thumbnails
      *
      * @return array{int, int, int, int}|null
      */
-    private static function dimensions(string $photo): ?array
+    public static function dimensions(string $photo): ?array
     {
         $info = @getimagesize($photo);
 
@@ -162,9 +162,10 @@ final class Thumbnails
     }
 
     /**
-     * @param  int  $width   Of the thumbnail as people see it, like $height
+     * @param  int   $width  Of the thumbnail as people see it, like $height
+     * @param  bool  $crop   Take the middle of the photo when its proportions differ
      */
-    private function make(string $photo, string $target, int $type, int $orientation, int $width, int $height): bool
+    private function make(string $photo, string $target, int $type, int $orientation, int $width, int $height, bool $crop): bool
     {
         $loader = self::LOADERS[$type] ?? '';
         $folder = \dirname($target);
@@ -193,7 +194,13 @@ final class Thumbnails
 
         imagealphablending($thumb, false);
         imagesavealpha($thumb, true);
-        imagecopyresampled($thumb, $source, 0, 0, 0, 0, $w, $h, imagesx($source), imagesy($source));
+        [$fullWidth, $fullHeight] = [imagesx($source), imagesy($source)];
+        $scale                    = max($w / $fullWidth, $h / $fullHeight);
+        $partWidth                = $crop ? min($fullWidth, (int) round($w / $scale)) : $fullWidth;
+        $partHeight               = $crop ? min($fullHeight, (int) round($h / $scale)) : $fullHeight;
+        $left                     = intdiv($fullWidth - $partWidth, 2);
+        $top                      = intdiv($fullHeight - $partHeight, 2);
+        imagecopyresampled($thumb, $source, 0, 0, $left, $top, $w, $h, $partWidth, $partHeight);
         unset($source);
         $thumb = self::upright($thumb, $orientation);
 

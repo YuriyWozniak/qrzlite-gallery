@@ -13,11 +13,13 @@ namespace QrzLite\Plugin\Content\Gallery\Gallery;
 use Joomla\CMS\Language\Text;
 
 /**
- * The HTML of galleries, random photos and single photos.
+ * The HTML of galleries, random photos, photos in a text and single photos.
  */
 final class Renderer
 {
     private int $count = 0;
+
+    private int $textPhotos = 0;
 
     private readonly Thumbnails $thumbnails;
 
@@ -91,6 +93,94 @@ final class Renderer
     }
 
     /**
+     * Makes thumbnails of the images in a piece of text, each in its place. They open full size, or lead to the
+     * article where articles are listed. Images of other sites and images in a link stay as they are.
+     *
+     * @param  array<string, string>  $tag      width and height of the tag
+     * @param  string                 $group    The series for the lightbox, see series()
+     * @param  string|null            $article  The article's address in a list of articles; null on its own page
+     */
+    public function photosInText(string $html, array $tag, string $group, ?string $article = null): string
+    {
+        $size = $article === null ? $this->options->size($tag) : $this->options->listSize();
+
+        return (string) preg_replace_callback(
+            '#(<a\b[^>]*>\s*)?(<img\b[^>]*>)#i',
+            fn (array $match): string => $match[1] === '' ? $this->photoInText($match[2], $size, $group, $article) : $match[0],
+            $html
+        );
+    }
+
+    /**
+     * An id for photos that belong together although several tags show them.
+     */
+    public function series(): string
+    {
+        return $this->id('text');
+    }
+
+    private function photoInText(string $img, Size $size, string $group, ?string $article): string
+    {
+        $path = $this->localPath(self::attribute($img, 'src'));
+
+        if ($path === null) {
+            return $img;
+        }
+
+        $path = $this->fullPhoto($path);
+        $dir  = $this->root . '/' . \dirname($path);
+        $full = Thumbnails::dimensions($this->root . '/' . $path);
+
+        if ($full === null) {
+            return $img;
+        }
+
+        // A photo that is no larger than its thumbnail is shown itself, and there is nothing to enlarge
+        $small = $size->of($full[0], $full[1]) === [$full[0], $full[1]];
+        $thumb = $small ? [basename($path), $full[0], $full[1]] : $this->thumbnails->get($dir, basename($path), $size);
+
+        if ($thumb === null) {
+            return $img;
+        }
+
+        $classes = preg_split('/\s+/', self::attribute($img, 'class'), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        $title   = trim(self::attribute($img, 'title'));
+        $caption = \in_array('caption', $classes, true) ? $title : '';
+        $alt     = trim(self::attribute($img, 'alt')) ?: $title;
+        $link    = $article ?? ($small ? '' : $this->url($path));
+
+        if ($alt === '' && $link !== '') {
+            $alt = Text::sprintf('PLG_CONTENT_QRZLITEGALLERY_PHOTO', ++$this->textPhotos);
+        }
+
+        $html = '<img src="' . self::escape($this->url(\dirname($path) . '/' . $thumb[0])) . '" alt="' . self::escape($alt)
+            . '" width="' . $thumb[1] . '" height="' . $thumb[2] . '" loading="lazy" decoding="async">';
+
+        if ($article === null && $link !== '') {
+            $html = $this->link($link, $title, $group, $html, 'qg-zoom');
+        } elseif ($link !== '') {
+            $html = '<a href="' . self::escape($link) . '">' . $html . '</a>';
+        }
+
+        $class = implode(' ', ['qg-photo', ...($small ? ['qg-small'] : []), ...array_diff($classes, ['caption', $this->options->zoomClass()])]);
+        $style = '--qg-width:' . $thumb[1] . 'px;' . self::placement(self::attribute($img, 'style'));
+
+        // Spans, because the image can be inside a paragraph
+        return '<span class="' . $this->classes($class) . '" style="' . self::escape($style) . '">' . $html
+            . ($caption === '' ? '' : '<span class="qg-photo-caption">' . self::escape($caption) . '</span>') . '</span>';
+    }
+
+    /**
+     * What an editor's style of an image says about its place in the text, without its size.
+     */
+    private static function placement(string $style): string
+    {
+        preg_match_all('/(?:^|;)\s*((?:float|margin(?:-[a-z]+)?|vertical-align)\s*:[^;]+)/i', $style, $matches);
+
+        return implode('', array_map(static fn (string $rule): string => trim($rule) . ';', $matches[1]));
+    }
+
+    /**
      * Links every image with the zoom class to its full-size photo; the images of one text are one series. An image
      * that already is in a link stays as it is.
      */
@@ -151,7 +241,7 @@ final class Renderer
      */
     private function fullPhoto(string $path): string
     {
-        if (preg_match('#^(.+)/thumbs/(?:[whl]\d+/)?([^/]+)$#', $path, $m) !== 1) {
+        if (preg_match('#^(.+)/thumbs/(?:[whl]\d+/|c\d+x\d+/)?([^/]+)$#', $path, $m) !== 1) {
             return $path;
         }
 

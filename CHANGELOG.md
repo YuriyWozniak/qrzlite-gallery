@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.0 - 2026-12
+
+- Photos in the text: `{qrzlitegallery}...{/qrzlitegallery}` around a piece of an article makes thumbnails of the images
+  in it, each in its place. They open as one series; an image with the class `caption` shows its title below it. Where
+  articles are listed, they are cut to one size (new settings) and lead to the article.
+
 ## 1.2.0 - 2026-12
 
 - One tag of its own: `{qrzlitegallery folder="images/trip"}`, with `width`, `height` and `random="1"`. The tags of other

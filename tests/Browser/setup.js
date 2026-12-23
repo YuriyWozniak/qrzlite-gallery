@@ -1,0 +1,15 @@
+// Photos and one article for all tests. Its address is in an environment variable, which the tests get too.
+const { article, photos, setParams, setUrl, stopWelcome } = require('./site');
+
+module.exports = (config) => {
+  setUrl(config.projects[0].use.baseURL);
+  stopWelcome();
+  setParams();
+  photos('browser', ['a_first', 'b_second', 'c_third']);
+  photos('browser/one', ['alone']);
+  process.env.GALLERY_PAGE = article(
+    `Browser ${Date.now()}`,
+    '<p>{yoogallery src=[/images/browser]}</p><p>{gallery}browser/one{/gallery}</p>'
+      + '<p><img class="smartresize" src="images/browser/a_first.jpg" alt="Single" width="300"></p>',
+  );
+};

@@ -1,0 +1,13 @@
+{
+  "name": "qrzlite-gallery",
+  "private": true,
+  "license": "GPL-2.0-or-later",
+  "description": "Browser tests of the settings screen and the lightbox",
+  "scripts": {
+    "test:browser": "playwright test"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.63.0"
+  }
+}

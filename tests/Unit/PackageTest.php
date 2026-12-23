@@ -2,7 +2,9 @@
 
 namespace QrzLite\Tests\Unit;
 
+use Joomla\Registry\Registry;
 use PHPUnit\Framework\TestCase;
+use QrzLite\Plugin\Content\Gallery\Gallery\Options;
 
 /**
  * The manifest, the language files, the changelog and the update server file agree.
@@ -48,7 +50,7 @@ final class PackageTest extends TestCase
     public function testEveryLanguageHasEveryString(): void
     {
         $xml  = (string) file_get_contents(SRC_PATH . '/qrzlitegallery.xml');
-        $code = file_get_contents(SRC_PATH . '/src/Extension/Gallery.php') . file_get_contents(SRC_PATH . '/src/Gallery/Renderer.php');
+        $code = implode('', array_map('file_get_contents', glob(SRC_PATH . '/src/*/*.php') ?: []));
         preg_match_all('/PLG_CONTENT_QRZLITEGALLERY_[A-Z_]+/', $xml . $code, $found);
         $english = self::strings('en-GB', 'plg_content_qrzlitegallery.ini');
 
@@ -67,6 +69,34 @@ final class PackageTest extends TestCase
                 self::strings($language, 'plg_content_qrzlitegallery.sys.ini'),
                 array_intersect_key(self::strings($language, 'plg_content_qrzlitegallery.ini'), self::strings($language, 'plg_content_qrzlitegallery.sys.ini')),
                 "$language: the .sys.ini strings are the same in the .ini"
+            );
+        }
+    }
+
+    public function testTheFormShowsTheDefaultsOfTheCode(): void
+    {
+        $defaults = [];
+
+        foreach (self::manifest()->xpath('//fieldset/field[@default]') ?: [] as $field) {
+            $defaults[(string) $field['name']] = (string) $field['default'];
+        }
+
+        $form = new Options(new Registry($defaults));
+        $code = new Options(new Registry());
+
+        foreach (['css', 'baseFolder', 'size', 'thumbnails', 'titles', 'cssClass', 'zoomClass'] as $method) {
+            $this->assertEquals($code->$method(), $form->$method(), $method);
+        }
+    }
+
+    public function testTheFormHasTheLimitsOfTheCode(): void
+    {
+        $code = (string) file_get_contents(SRC_PATH . '/src/Gallery/Options.php');
+
+        foreach (self::manifest()->xpath('//field[@type="unit"]') ?: [] as $field) {
+            $this->assertStringContainsString(
+                "number('" . $field['name'] . "', " . $field['default'] . ', ' . $field['min'] . ', ' . $field['max'] . ')',
+                $code
             );
         }
     }

@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.1.0 - 2026-12
+
+- The settings screen has a live preview of the look, the tags with examples, compact number fields with their units and
+  ranges, headings, and a tab of its own for single photos.
+- A base folder that does not exist and numbers out of their range are refused when saving.
+- A large new gallery no longer runs into PHP's time limit: one page view makes thumbnails for ten seconds at most, the
+  next views make the rest, and unfinished pages stay out of caches.
+- Turned photos need half the memory, and mirrored ones (EXIF orientations 2, 4, 5 and 7) are shown the right way round.
+- Browser tests of the settings screen and the lightbox, a user guide in English and Ukrainian, and documentation for
+  developers.
+
 ## 1.0.0 - 2026-12
 
 First version.

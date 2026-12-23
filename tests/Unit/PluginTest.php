@@ -4,17 +4,25 @@ namespace QrzLite\Tests\Unit;
 
 use Joomla\CMS\Application\CMSApplicationInterface;
 use Joomla\CMS\Application\CMSWebApplicationInterface;
+use Joomla\CMS\Cache\CacheController;
+use Joomla\CMS\Cache\CacheControllerFactoryInterface;
 use Joomla\CMS\Document\FeedDocument;
 use Joomla\CMS\Document\HtmlDocument;
 use Joomla\CMS\Event\Content\ContentPrepareEvent;
+use Joomla\CMS\Event\PageCache\IsExcludedEvent;
 use Joomla\CMS\Factory;
 use Joomla\CMS\Language\Language;
 use Joomla\CMS\Uri\Uri;
 use Joomla\CMS\WebAsset\WebAssetManager;
 use Joomla\CMS\WebAsset\WebAssetRegistry;
+use Joomla\Input\Input;
+use Joomla\Registry\Registry;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use QrzLite\Plugin\Content\Gallery\Extension\Gallery;
+use QrzLite\Plugin\Content\Gallery\Gallery\Options;
+use QrzLite\Plugin\Content\Gallery\Gallery\Renderer;
+use QrzLite\Plugin\Content\Gallery\Gallery\Thumbnails;
 use QrzLite\Tests\Support\Photos;
 
 final class PluginTest extends TestCase
@@ -288,5 +296,85 @@ final class PluginTest extends TestCase
     {
         $this->assertSame('{gallery}trip{/gallery}', $this->prepare('{gallery}trip{/gallery}', [], 'com_content.article', $this->app($this->page(), 'administrator')));
         $this->assertSame('', $this->prepare(''));
+    }
+
+    /**
+     * A plugin that has no time left for thumbnails.
+     */
+    private function hurried(CMSWebApplicationInterface $app): Gallery
+    {
+        $plugin = $this->plugin([], $app);
+        $this->photo('images/trip/a.jpg');
+        $this->photo('images/trip/b.jpg');
+        $renderer = new Renderer(new Options(new Registry()), JPATH_ROOT, '');
+        $spent    = new \ReflectionProperty(Thumbnails::class, 'spent');
+        $spent->setValue((new \ReflectionProperty(Renderer::class, 'thumbnails'))->getValue($renderer), 100.0);
+        (new \ReflectionProperty(Gallery::class, 'renderer'))->setValue($plugin, $renderer);
+
+        return $plugin;
+    }
+
+    public function testAPageWithMissingThumbnailsIsNotCached(): void
+    {
+        $page  = $this->page();
+        $input = $this->createStub(Input::class);
+        $input->method('__call')->willReturn('com_content');
+        $app = $this->createMock(CMSWebApplicationInterface::class);
+        $app->method('isClient')->willReturn(true);
+        $app->method('getDocument')->willReturn($page);
+        $app->method('getInput')->willReturn($input);
+        $app->method('getLanguage')->willReturn(Factory::$language);
+        $app->expects($this->once())->method('allowCache')->with(false);
+        $app->expects($this->once())->method('setHeader')->with('X-Accel-Expires', '0', true);
+
+        $cache = $this->createMock(CacheController::class);
+        $cache->expects($this->exactly(2))->method('__call')->with('clean');
+        $groups  = [];
+        $factory = $this->createStub(CacheControllerFactoryInterface::class);
+        $factory->method('createCacheController')->willReturnCallback(static function (string $type, array $options) use ($cache, &$groups): CacheController {
+            $groups[] = $options['defaultgroup'];
+
+            return $cache;
+        });
+
+        $plugin = $this->hurried($app);
+        $plugin->setCacheControllerFactory($factory);
+        $html = $this->prepareWith($plugin, '{gallery}trip{/gallery}');
+        $this->assertStringContainsString('<img src="/images/trip/a.jpg" alt="A" width="200" height="150"', $html);
+
+        $plugin->onAfterRender();
+        $this->assertSame(['com_content', 'mod_custom'], $groups);
+
+        $event = new IsExcludedEvent('onPageCacheIsExcluded');
+        $plugin->onPageCacheIsExcluded($event);
+        $this->assertSame([true], $event->getArgument('result'));
+    }
+
+    public function testAFinishedPageMayBeCached(): void
+    {
+        $this->photo('images/trip/a.jpg');
+        $app = $this->createMock(CMSWebApplicationInterface::class);
+        $app->method('isClient')->willReturn(true);
+        $app->method('getDocument')->willReturn($this->page());
+        $app->method('getLanguage')->willReturn(Factory::$language);
+        $app->expects($this->never())->method('allowCache');
+        $app->expects($this->never())->method('setHeader');
+        $plugin = $this->plugin([], $app);
+
+        foreach (['no tag', '{gallery}trip{/gallery}'] as $text) {
+            $this->prepareWith($plugin, $text);
+            $plugin->onAfterRender();
+            $event = new IsExcludedEvent('onPageCacheIsExcluded');
+            $plugin->onPageCacheIsExcluded($event);
+            $this->assertSame([], $event->getArgument('result') ?? []);
+        }
+    }
+
+    public function testTheEventsHaveTheirMethods(): void
+    {
+        foreach (Gallery::getSubscribedEvents() as $event => $method) {
+            $this->assertSame($event, $method);
+            $this->assertTrue(method_exists(Gallery::class, $method));
+        }
     }
 }

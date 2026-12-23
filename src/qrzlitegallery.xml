@@ -6,7 +6,7 @@
     <copyright>(C) 2026 Yuriy Wozniak</copyright>
     <license>GNU General Public License version 2 or later; see LICENSE</license>
     <authorUrl>https://github.com/YuriyWozniak/qrzlite-gallery</authorUrl>
-    <version>1.0.0</version>
+    <version>1.1.0</version>
     <description>PLG_CONTENT_QRZLITEGALLERY_XML_DESCRIPTION</description>
     <namespace path="src">QrzLite\Plugin\Content\Gallery</namespace>
     <files>
@@ -20,8 +20,18 @@
         <folder>js</folder>
     </media>
     <config>
-        <fields name="params">
+        <fields
+            name="params"
+            addfieldprefix="QrzLite\Plugin\Content\Gallery\Field"
+            addruleprefix="QrzLite\Plugin\Content\Gallery\Rule"
+            >
             <fieldset name="basic">
+                <field
+                    name="note_tags"
+                    type="note"
+                    class="alert alert-info"
+                    description="PLG_CONTENT_QRZLITEGALLERY_NOTE_TAGS"
+                />
                 <field
                     name="tag_yoogallery"
                     type="radio"
@@ -47,14 +57,6 @@
                     <option value="1">JYES</option>
                 </field>
                 <field
-                    name="base_folder"
-                    type="text"
-                    label="PLG_CONTENT_QRZLITEGALLERY_FIELD_BASE_FOLDER_LABEL"
-                    description="PLG_CONTENT_QRZLITEGALLERY_FIELD_BASE_FOLDER_DESC"
-                    default="images"
-                    filter="trim"
-                />
-                <field
                     name="tag_random"
                     type="radio"
                     layout="joomla.form.field.radio.switcher"
@@ -73,12 +75,23 @@
                     label="PLG_CONTENT_QRZLITEGALLERY_FIELD_RANDOM_FRAME_LABEL"
                     description="PLG_CONTENT_QRZLITEGALLERY_FIELD_RANDOM_FRAME_DESC"
                     default="1"
-                    validate="options"
                     showon="tag_random:1"
+                    validate="options"
                     >
                     <option value="0">JNO</option>
                     <option value="1">JYES</option>
                 </field>
+                <field
+                    name="base_folder"
+                    type="text"
+                    label="PLG_CONTENT_QRZLITEGALLERY_FIELD_BASE_FOLDER_LABEL"
+                    description="PLG_CONTENT_QRZLITEGALLERY_FIELD_BASE_FOLDER_DESC"
+                    default="images"
+                    filter="trim"
+                    validate="ImagesFolder"
+                    message="PLG_CONTENT_QRZLITEGALLERY_FIELD_BASE_FOLDER_MESSAGE"
+                    showon="tag_gallery:1[OR]tag_random:1"
+                />
             </fieldset>
             <fieldset name="thumbnails" label="PLG_CONTENT_QRZLITEGALLERY_FIELDSET_THUMBNAILS">
                 <field
@@ -95,22 +108,26 @@
                 </field>
                 <field
                     name="size"
-                    type="number"
+                    type="unit"
                     label="PLG_CONTENT_QRZLITEGALLERY_FIELD_SIZE_LABEL"
                     description="PLG_CONTENT_QRZLITEGALLERY_FIELD_SIZE_DESC"
                     default="200"
                     min="20"
                     max="2000"
+                    unit="px"
+                    validate="number"
                     filter="integer"
                 />
                 <field
                     name="quality"
-                    type="number"
+                    type="unit"
                     label="PLG_CONTENT_QRZLITEGALLERY_FIELD_QUALITY_LABEL"
                     description="PLG_CONTENT_QRZLITEGALLERY_FIELD_QUALITY_DESC"
                     default="82"
                     min="30"
                     max="100"
+                    unit="%"
+                    validate="number"
                     filter="integer"
                 />
                 <field
@@ -124,64 +141,78 @@
                     <option value="prefix">PLG_CONTENT_QRZLITEGALLERY_FIELD_NAMING_PREFIX</option>
                     <option value="same">PLG_CONTENT_QRZLITEGALLERY_FIELD_NAMING_SAME</option>
                 </field>
-                <field
-                    name="titles"
-                    type="list"
-                    label="PLG_CONTENT_QRZLITEGALLERY_FIELD_TITLES_LABEL"
-                    description="PLG_CONTENT_QRZLITEGALLERY_FIELD_TITLES_DESC"
-                    default="words"
-                    validate="options"
-                    >
-                    <option value="words">PLG_CONTENT_QRZLITEGALLERY_FIELD_TITLES_WORDS</option>
-                    <option value="sentence">PLG_CONTENT_QRZLITEGALLERY_FIELD_TITLES_SENTENCE</option>
-                    <option value="file">PLG_CONTENT_QRZLITEGALLERY_FIELD_TITLES_FILE</option>
-                    <option value="none">PLG_CONTENT_QRZLITEGALLERY_FIELD_TITLES_NONE</option>
-                </field>
             </fieldset>
             <fieldset name="look" label="PLG_CONTENT_QRZLITEGALLERY_FIELDSET_LOOK">
                 <field
+                    name="preview"
+                    type="preview"
+                    filter="unset"
+                />
+                <field
+                    name="note_spacing"
+                    type="note"
+                    heading="h3"
+                    label="PLG_CONTENT_QRZLITEGALLERY_HEADING_SPACING"
+                />
+                <field
                     name="gap_columns"
-                    type="number"
+                    type="unit"
                     label="PLG_CONTENT_QRZLITEGALLERY_FIELD_GAP_COLUMNS_LABEL"
                     default="18"
                     min="0"
                     max="200"
+                    unit="px"
+                    validate="number"
                     filter="integer"
                 />
                 <field
                     name="gap_rows"
-                    type="number"
+                    type="unit"
                     label="PLG_CONTENT_QRZLITEGALLERY_FIELD_GAP_ROWS_LABEL"
                     default="14"
                     min="0"
                     max="200"
+                    unit="px"
+                    validate="number"
                     filter="integer"
                 />
                 <field
                     name="space_above"
-                    type="number"
+                    type="unit"
                     label="PLG_CONTENT_QRZLITEGALLERY_FIELD_SPACE_ABOVE_LABEL"
                     default="15"
                     min="0"
                     max="200"
+                    unit="px"
+                    validate="number"
                     filter="integer"
                 />
                 <field
+                    name="note_frame"
+                    type="note"
+                    heading="h3"
+                    label="PLG_CONTENT_QRZLITEGALLERY_HEADING_FRAME"
+                />
+                <field
                     name="padding"
-                    type="number"
+                    type="unit"
                     label="PLG_CONTENT_QRZLITEGALLERY_FIELD_PADDING_LABEL"
                     default="1"
                     min="0"
                     max="50"
+                    unit="px"
+                    validate="number"
                     filter="integer"
                 />
                 <field
                     name="border"
-                    type="number"
+                    type="unit"
                     label="PLG_CONTENT_QRZLITEGALLERY_FIELD_BORDER_LABEL"
                     default="1"
                     min="0"
                     max="20"
+                    unit="px"
+                    validate="number"
                     filter="integer"
                 />
                 <field
@@ -200,11 +231,13 @@
                 />
                 <field
                     name="radius"
-                    type="number"
+                    type="unit"
                     label="PLG_CONTENT_QRZLITEGALLERY_FIELD_RADIUS_LABEL"
                     default="3"
                     min="0"
                     max="100"
+                    unit="px"
+                    validate="number"
                     filter="integer"
                 />
                 <field
@@ -217,6 +250,25 @@
                     <option value="normal">PLG_CONTENT_QRZLITEGALLERY_FIELD_SHADOW_NORMAL</option>
                     <option value="light">PLG_CONTENT_QRZLITEGALLERY_FIELD_SHADOW_LIGHT</option>
                     <option value="none">PLG_CONTENT_QRZLITEGALLERY_FIELD_SHADOW_NONE</option>
+                </field>
+                <field
+                    name="note_more"
+                    type="note"
+                    heading="h3"
+                    label="PLG_CONTENT_QRZLITEGALLERY_HEADING_MORE"
+                />
+                <field
+                    name="titles"
+                    type="list"
+                    label="PLG_CONTENT_QRZLITEGALLERY_FIELD_TITLES_LABEL"
+                    description="PLG_CONTENT_QRZLITEGALLERY_FIELD_TITLES_DESC"
+                    default="words"
+                    validate="options"
+                    >
+                    <option value="words">PLG_CONTENT_QRZLITEGALLERY_FIELD_TITLES_WORDS</option>
+                    <option value="sentence">PLG_CONTENT_QRZLITEGALLERY_FIELD_TITLES_SENTENCE</option>
+                    <option value="file">PLG_CONTENT_QRZLITEGALLERY_FIELD_TITLES_FILE</option>
+                    <option value="none">PLG_CONTENT_QRZLITEGALLERY_FIELD_TITLES_NONE</option>
                 </field>
                 <field
                     name="css_class"
@@ -246,8 +298,8 @@
                     layout="joomla.form.field.radio.switcher"
                     label="PLG_CONTENT_QRZLITEGALLERY_FIELD_COUNTER_LABEL"
                     default="1"
-                    validate="options"
                     showon="lightbox:1"
+                    validate="options"
                     >
                     <option value="0">JNO</option>
                     <option value="1">JYES</option>
@@ -258,22 +310,26 @@
                     layout="joomla.form.field.radio.switcher"
                     label="PLG_CONTENT_QRZLITEGALLERY_FIELD_LIGHTBOX_TITLE_LABEL"
                     default="0"
-                    validate="options"
                     showon="lightbox:1"
+                    validate="options"
                     >
                     <option value="0">JNO</option>
                     <option value="1">JYES</option>
                 </field>
                 <field
                     name="darkness"
-                    type="number"
+                    type="unit"
                     label="PLG_CONTENT_QRZLITEGALLERY_FIELD_DARKNESS_LABEL"
                     default="85"
                     min="0"
                     max="100"
-                    filter="integer"
+                    unit="%"
                     showon="lightbox:1"
+                    validate="number"
+                    filter="integer"
                 />
+            </fieldset>
+            <fieldset name="single" label="PLG_CONTENT_QRZLITEGALLERY_FIELDSET_SINGLE">
                 <field
                     name="zoom"
                     type="radio"
@@ -290,6 +346,7 @@
                     name="zoom_class"
                     type="text"
                     label="PLG_CONTENT_QRZLITEGALLERY_FIELD_ZOOM_CLASS_LABEL"
+                    description="PLG_CONTENT_QRZLITEGALLERY_FIELD_ZOOM_CLASS_DESC"
                     default="smartresize"
                     filter="trim"
                     showon="zoom:1"

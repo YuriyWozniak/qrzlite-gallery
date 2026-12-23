@@ -11,8 +11,12 @@ namespace QrzLite\Plugin\Content\Gallery\Extension;
 \defined('_JEXEC') or die;
 
 use Joomla\CMS\Application\CMSWebApplicationInterface;
+use Joomla\CMS\Cache\CacheControllerFactoryAwareInterface;
+use Joomla\CMS\Cache\CacheControllerFactoryAwareTrait;
+use Joomla\CMS\Cache\Exception\CacheExceptionInterface;
 use Joomla\CMS\Document\HtmlDocument;
 use Joomla\CMS\Event\Content\ContentPrepareEvent;
+use Joomla\CMS\Event\PageCache\IsExcludedEvent;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\Plugin\CMSPlugin;
 use Joomla\CMS\Uri\Uri;
@@ -29,8 +33,10 @@ use QrzLite\Plugin\Content\Gallery\Gallery\Renderer;
  *
  * and single photos with a CSS class that open full size.
  */
-final class Gallery extends CMSPlugin implements SubscriberInterface
+final class Gallery extends CMSPlugin implements SubscriberInterface, CacheControllerFactoryAwareInterface
 {
+    use CacheControllerFactoryAwareTrait;
+
     private const ASSETS = 'plg_content_qrzlitegallery';
 
     /** Setting => tag. A tag alone in a paragraph takes the paragraph with it: a list cannot be inside one. */
@@ -49,7 +55,11 @@ final class Gallery extends CMSPlugin implements SubscriberInterface
      */
     public static function getSubscribedEvents(): array
     {
-        return ['onContentPrepare' => 'onContentPrepare'];
+        return [
+            'onContentPrepare'      => 'onContentPrepare',
+            'onAfterRender'         => 'onAfterRender',
+            'onPageCacheIsExcluded' => 'onPageCacheIsExcluded',
+        ];
     }
 
     public function onContentPrepare(ContentPrepareEvent $event): void
@@ -115,6 +125,46 @@ final class Gallery extends CMSPlugin implements SubscriberInterface
             $item->text = $text;
             $this->addAssets($document, $options);
         }
+    }
+
+    /**
+     * A page with thumbnails still to be made must not stay in a cache with the full-size photos in their place: not in
+     * a proxy (nginx reads X-Accel-Expires), and not as the cached view or module that a later page is built from.
+     * The Joomla page cache asks onPageCacheIsExcluded().
+     */
+    public function onAfterRender(): void
+    {
+        $app = $this->getApplication();
+
+        if ($this->isComplete() || !$app instanceof CMSWebApplicationInterface) {
+            return;
+        }
+
+        $app->allowCache(false);
+        $app->setHeader('X-Accel-Expires', '0', true);
+
+        foreach ([$app->getInput()->getCmd('option', 'com_content'), 'mod_custom'] as $group) {
+            try {
+                $this->getCacheControllerFactory()->createCacheController('callback', [
+                    'defaultgroup' => $group,
+                    'cachebase'    => $app->get('cache_path') ?: JPATH_CACHE,
+                ])->clean();
+            } catch (CacheExceptionInterface) {
+                // The cache cannot be cleaned: it expires by itself
+            }
+        }
+    }
+
+    public function onPageCacheIsExcluded(IsExcludedEvent $event): void
+    {
+        if (!$this->isComplete()) {
+            $event->addResult(true);
+        }
+    }
+
+    private function isComplete(): bool
+    {
+        return $this->renderer === null || $this->renderer->isComplete();
     }
 
     /**

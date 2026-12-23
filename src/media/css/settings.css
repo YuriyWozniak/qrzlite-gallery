@@ -1,0 +1,60 @@
+/* The settings screen of QrzLite Gallery, in the administrator */
+.qg-unit {
+    display: flex;
+    gap: .75rem;
+    align-items: center;
+}
+
+.qg-unit .input-group {
+    width: 10rem;
+}
+
+.qg-unit .form-text {
+    margin: 0;
+}
+
+/* The preview shows a page of the site, so it is light in the dark administrator too */
+.qg-preview-page {
+    padding: 0 16px;
+    overflow: hidden;
+    background: #fff;
+    border: 1px solid var(--template-bg-dark-20, #cdd5e0);
+    border-radius: 4px;
+}
+
+.qg-preview-title {
+    margin: 0 0 .5rem;
+    font-weight: 700;
+}
+
+.qg-preview-hint {
+    margin: .5rem 0 0;
+    font-size: .875rem;
+}
+
+/* On wide screens the preview stays next to the settings */
+@media (min-width: 1200px) {
+    .form-grid:has(.qg-preview) {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 26rem);
+        gap: 0 3rem;
+    }
+
+    .form-grid:has(.qg-preview) > * {
+        grid-column: 1;
+        margin-bottom: 2rem;
+    }
+
+    .form-grid > .control-group:has(.qg-preview) {
+        position: sticky;
+        top: 9rem;
+        grid-row: 1 / span 50;
+        grid-column: 2;
+        align-self: start;
+    }
+
+    .control-group:has(.qg-preview) .controls {
+        width: 100%;
+        min-width: 0;
+    }
+}

@@ -17,6 +17,9 @@ namespace QrzLite\Plugin\Content\Gallery\Gallery;
  * That file is used when it has the wanted size. A second size of the same photo (another size in a tag, or after the
  * size in the settings changed) goes to <folder>/thumbs/<size>/, so two galleries never overwrite each other's files
  * and existing thumbnails are never replaced by another size.
+ *
+ * Making thumbnails takes a tenth of a second or more for each photo, so one page view makes them for a limited time.
+ * The other photos are shown themselves, smaller, and get their thumbnails on the next views.
  */
 final class Thumbnails
 {
@@ -31,8 +34,35 @@ final class Thumbnails
         IMAGETYPE_AVIF => 'imagecreatefromavif',
     ];
 
-    public function __construct(private readonly string $prefix, private readonly int $quality)
+    /** Seconds spent on making thumbnails. */
+    private float $spent = 0.0;
+
+    private bool $complete = true;
+
+    /**
+     * @param  float  $seconds  How long this object may make thumbnails. It always makes one, so every view gets further.
+     */
+    public function __construct(
+        private readonly string $prefix,
+        private readonly int $quality,
+        private readonly float $seconds = 10.0
+    ) {
+    }
+
+    /**
+     * Whether every thumbnail asked for was made in time. When not, the page must not be cached.
+     */
+    public function isComplete(): bool
     {
+        return $this->complete;
+    }
+
+    /**
+     * The time for thumbnails in one page view: ten seconds, or half of PHP's max_execution_time when that is less.
+     */
+    public static function timeLimit(int $maxExecutionTime): float
+    {
+        return $maxExecutionTime > 0 ? min(10.0, $maxExecutionTime / 2) : 10.0;
     }
 
     /**
@@ -85,11 +115,17 @@ final class Thumbnails
         $target ??= $places[1];
         [$w, $h]  = $size->of($width, $height);
 
-        if ($this->make($photo, $dir . '/' . $target, $type, $orientation, $w, $h)) {
-            return [$target, $w, $h];
+        if ($this->spent >= $this->seconds) {
+            $this->complete = false;
+
+            return [$file, $w, $h];
         }
 
-        return [$file, $w, $h];
+        $start = hrtime(true);
+        $made  = $this->make($photo, $dir . '/' . $target, $type, $orientation, $w, $h);
+        $this->spent += (hrtime(true) - $start) / 1e9;
+
+        return [$made ? $target : $file, $w, $h];
     }
 
     /**
@@ -112,12 +148,22 @@ final class Thumbnails
             $orientation = (int) ($exif['Orientation'] ?? 1);
         }
 
-        // 6 and 8: turned by 90 degrees
-        return \in_array($orientation, [6, 8], true)
+        return self::isTurned($orientation)
             ? [$info[1], $info[0], $info[2], $orientation]
             : [$info[0], $info[1], $info[2], $orientation];
     }
 
+    /**
+     * EXIF orientations 5 to 8: the photo lies on its side, so its width is the height that people see.
+     */
+    private static function isTurned(int $orientation): bool
+    {
+        return $orientation >= 5 && $orientation <= 8;
+    }
+
+    /**
+     * @param  int  $width   Of the thumbnail as people see it, like $height
+     */
     private function make(string $photo, string $target, int $type, int $orientation, int $width, int $height): bool
     {
         $loader = self::LOADERS[$type] ?? '';
@@ -137,13 +183,9 @@ final class Thumbnails
             return false;
         }
 
-        $angle = [3 => 180, 6 => 270, 8 => 90][$orientation] ?? 0;
-
-        if ($angle !== 0) {
-            $source = imagerotate($source, $angle, 0) ?: $source;
-        }
-
-        $thumb = imagecreatetruecolor(max(1, $width), max(1, $height));
+        // Turned after it is scaled: turning the photo itself would need twice the memory
+        [$w, $h] = self::isTurned($orientation) ? [$height, $width] : [$width, $height];
+        $thumb   = imagecreatetruecolor(max(1, $w), max(1, $h));
 
         if ($thumb === false) {
             return false;
@@ -151,7 +193,9 @@ final class Thumbnails
 
         imagealphablending($thumb, false);
         imagesavealpha($thumb, true);
-        imagecopyresampled($thumb, $source, 0, 0, 0, 0, $width, $height, imagesx($source), imagesy($source));
+        imagecopyresampled($thumb, $source, 0, 0, 0, 0, $w, $h, imagesx($source), imagesy($source));
+        unset($source);
+        $thumb = self::upright($thumb, $orientation);
 
         // Another request may read the thumbnail while it is written: write next to it, then rename
         $part = $folder . '/.' . bin2hex(random_bytes(6)) . '.part';
@@ -170,6 +214,25 @@ final class Thumbnails
         @unlink($part);
 
         return false;
+    }
+
+    /**
+     * Turns and mirrors a picture as its EXIF orientation says.
+     */
+    private static function upright(\GdImage $picture, int $orientation): \GdImage
+    {
+        $angle = [3 => 180, 5 => 270, 6 => 270, 7 => 90, 8 => 90][$orientation] ?? 0;
+        $flip  = [2 => IMG_FLIP_HORIZONTAL, 4 => IMG_FLIP_VERTICAL, 5 => IMG_FLIP_HORIZONTAL, 7 => IMG_FLIP_HORIZONTAL][$orientation] ?? null;
+
+        if ($angle !== 0) {
+            $picture = imagerotate($picture, $angle, 0) ?: $picture;
+        }
+
+        if ($flip !== null) {
+            imageflip($picture, $flip);
+        }
+
+        return $picture;
     }
 
     /**

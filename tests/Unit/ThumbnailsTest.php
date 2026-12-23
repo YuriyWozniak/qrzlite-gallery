@@ -106,20 +106,82 @@ final class ThumbnailsTest extends TestCase
         $this->assertSame([50, 50], $this->sizeOf('images/trip/thumbs/thumb_a.jpg'));
     }
 
-    public function testATurnedPhoto(): void
+    /**
+     * Where the dark corner of the stored photo is for people: left or right, top or bottom.
+     *
+     * @return array<string, array{int, int, int, string}>
+     */
+    public static function orientations(): array
+    {
+        return [
+            'upright'              => [1, 200, 150, 'top left'],
+            'mirrored'             => [2, 200, 150, 'top right'],
+            'upside down'          => [3, 200, 150, 'bottom right'],
+            'mirrored upside down' => [4, 200, 150, 'bottom left'],
+            'mirrored on its side' => [5, 200, 267, 'top left'],
+            'on its left side'     => [6, 200, 267, 'top right'],
+            'mirrored, other side' => [7, 200, 267, 'bottom right'],
+            'on its right side'    => [8, 200, 267, 'bottom left'],
+        ];
+    }
+
+    #[DataProvider('orientations')]
+    public function testATurnedPhoto(int $orientation, int $width, int $height, string $corner): void
     {
         if (!\function_exists('exif_read_data')) {
             $this->markTestSkipped('No exif extension');
         }
 
-        $photo = $this->photo('images/trip/a.jpg', 400, 300);
-        // An EXIF block with Orientation = 6 after the start of the JPEG
-        $exif = "Exif\0\0MM\0*\0\0\0\x08\0\x01\x01\x12\0\x03\0\0\0\x01\0\x06\0\0\0\0\0\0";
+        $photo = $this->photo('images/trip/a.jpg', 400, 300, 250);
+        $image = imagecreatefromjpeg($photo);
+        $this->assertNotFalse($image);
+        imagefilledrectangle($image, 0, 0, 150, 100, 0);
+        imagejpeg($image, $photo);
+        // An EXIF block with the orientation after the start of the JPEG
+        $exif = "Exif\0\0MM\0*\0\0\0\x08\0\x01\x01\x12\0\x03\0\0\0\x01\0" . \chr($orientation) . "\0\0\0\0\0\0";
         $jpeg = (string) file_get_contents($photo);
         file_put_contents($photo, substr($jpeg, 0, 2) . "\xff\xe1" . pack('n', \strlen($exif) + 2) . $exif . substr($jpeg, 2));
 
-        $this->assertSame(['thumbs/thumb_a.jpg', 200, 267], (new Thumbnails('thumb_', 82))->get(self::DIR, 'a.jpg', new Size(Size::WIDTH, 200)));
-        $this->assertSame([200, 267], $this->sizeOf('images/trip/thumbs/thumb_a.jpg'));
+        $thumbnails = new Thumbnails('thumb_', 82);
+        $expected   = ['thumbs/thumb_a.jpg', $width, $height];
+        $this->assertSame($expected, $thumbnails->get(self::DIR, 'a.jpg', new Size(Size::WIDTH, 200)));
+        $this->assertSame([$width, $height], $this->sizeOf('images/trip/thumbs/thumb_a.jpg'));
+
+        $thumb = imagecreatefromjpeg(self::DIR . '/thumbs/thumb_a.jpg');
+        $this->assertNotFalse($thumb);
+
+        foreach (['top left' => [10, 10], 'top right' => [$width - 10, 10], 'bottom left' => [10, $height - 10], 'bottom right' => [$width - 10, $height - 10]] as $name => [$x, $y]) {
+            $this->assertSame($name === $corner, ((int) imagecolorat($thumb, $x, $y) & 0xff) < 128, $name);
+        }
+
+        $time = filemtime(self::DIR . '/thumbs/thumb_a.jpg');
+        $this->assertSame($expected, $thumbnails->get(self::DIR, 'a.jpg', new Size(Size::WIDTH, 200)), 'It is used again');
+        $this->assertSame($time, filemtime(self::DIR . '/thumbs/thumb_a.jpg'));
+    }
+
+    public function testNoTimeLeft(): void
+    {
+        $this->photo('images/trip/a.jpg');
+        $this->photo('images/trip/b.jpg');
+        $size  = new Size(Size::WIDTH, 200);
+        $first = new Thumbnails('thumb_', 82, 0.000001);
+
+        $this->assertSame(['thumbs/thumb_a.jpg', 200, 150], $first->get(self::DIR, 'a.jpg', $size), 'One is always made');
+        $this->assertTrue($first->isComplete());
+        $this->assertSame(['b.jpg', 200, 150], $first->get(self::DIR, 'b.jpg', $size), 'The photo itself, smaller');
+        $this->assertFalse($first->isComplete());
+
+        $second = new Thumbnails('thumb_', 82, 0.000001);
+        $this->assertSame(['thumbs/thumb_a.jpg', 200, 150], $second->get(self::DIR, 'a.jpg', $size));
+        $this->assertSame(['thumbs/thumb_b.jpg', 200, 150], $second->get(self::DIR, 'b.jpg', $size), 'The next view gets further');
+        $this->assertTrue($second->isComplete());
+    }
+
+    public function testTheTimeLimitFollowsPhp(): void
+    {
+        $this->assertSame(10.0, Thumbnails::timeLimit(0));
+        $this->assertSame(10.0, Thumbnails::timeLimit(30));
+        $this->assertSame(5.0, Thumbnails::timeLimit(10));
     }
 
     public function testWithoutAThumbnailThePhotoIsShownSmaller(): void

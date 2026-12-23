@@ -40,6 +40,7 @@
             "@joomla",
             "@php -d pcov.enabled=1 vendor/bin/phpunit --coverage-text --coverage-html .cache/coverage"
         ],
+        "benchmark": "@php -d memory_limit=512M build/benchmark.php",
         "build": "@php build/build.php"
     },
     "scripts-descriptions": {
@@ -48,6 +49,7 @@
         "fix": "Fix the code style",
         "test": "Unit tests",
         "coverage": "Unit tests with a coverage report (needs pcov or Xdebug)",
+        "benchmark": "Measure how long thumbnails take",
         "build": "Build dist/plg_content_qrzlitegallery-<version>.zip"
     },
     "config": {

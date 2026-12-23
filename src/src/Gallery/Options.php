@@ -19,7 +19,8 @@ final class Options
 {
     public const TITLES = ['words', 'sentence', 'file', 'none'];
 
-    private const SHADOWS = [
+    /** The choices of the setting Shadow and their CSS. */
+    public const SHADOWS = [
         'none'   => 'none',
         'light'  => '0 1px 3px rgba(0, 0, 0, .15)',
         'normal' => '1px 2px 4px rgba(0, 0, 0, .18)',
@@ -64,7 +65,8 @@ final class Options
     {
         return new Thumbnails(
             $this->choice('naming', ['prefix', 'same']) === 'prefix' ? 'thumb_' : '',
-            $this->number('quality', 82, 30, 100)
+            $this->number('quality', 82, 30, 100),
+            Thumbnails::timeLimit((int) \ini_get('max_execution_time'))
         );
     }
 
@@ -92,9 +94,17 @@ final class Options
     }
 
     /**
-     * The look, as the custom properties that css/gallery.css reads.
+     * The look, as a CSS rule for the whole page.
      */
     public function css(): string
+    {
+        return ':root{' . $this->look() . '}';
+    }
+
+    /**
+     * The look, as the custom properties that css/gallery.css reads.
+     */
+    public function look(): string
     {
         $values = [
             'gap'     => $this->number('gap_rows', 14, 0, 200) . 'px ' . $this->number('gap_columns', 18, 0, 200) . 'px',
@@ -113,7 +123,7 @@ final class Options
             $css .= '--qg-' . $name . ':' . $value . ';';
         }
 
-        return ':root{' . $css . '}';
+        return $css;
     }
 
     private function number(string $name, int $default, int $min, int $max): int

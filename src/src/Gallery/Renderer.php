@@ -19,6 +19,8 @@ final class Renderer
 {
     private int $count = 0;
 
+    private readonly Thumbnails $thumbnails;
+
     /**
      * @param  string  $root  The site's folder
      * @param  string  $base  The site's path in URLs, without a slash at the end: "" or "/joomla"
@@ -28,6 +30,15 @@ final class Renderer
         private readonly string $root,
         private readonly string $base
     ) {
+        $this->thumbnails = $options->thumbnails();
+    }
+
+    /**
+     * Whether every photo got its thumbnail. When not, the next view of the page makes more of them.
+     */
+    public function isComplete(): bool
+    {
+        return $this->thumbnails->isComplete();
     }
 
     /**
@@ -117,7 +128,7 @@ final class Renderer
                 // The thumbnail is gone: make it again, as wide as the tag says
                 $width = (int) self::attribute($img, 'width');
                 $size  = $width > 0 ? $this->options->size(['width' => (string) $width]) : $this->options->size();
-                $thumb = $this->options->thumbnails()->get($this->root . '/' . \dirname($full), basename($full), $size);
+                $thumb = $this->thumbnails->get($this->root . '/' . \dirname($full), basename($full), $size);
 
                 if ($thumb !== null) {
                     $url = self::escape($this->url(\dirname($full) . '/' . $thumb[0]));
@@ -155,7 +166,7 @@ final class Renderer
 
     private function photo(Folder $folder, string $file, Size $size, string $group, int $number): string
     {
-        $thumb = $this->options->thumbnails()->get($folder->dir, $file, $size);
+        $thumb = $this->thumbnails->get($folder->dir, $file, $size);
 
         if ($thumb === null) {
             return ''; // Not an image, whatever its name says

@@ -18,3 +18,13 @@ updates:
       interval: weekly
     groups:
       php-tools:
+
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      browser-tests:
+        patterns: ['*']
+    commit-message:
+      prefix: Tools

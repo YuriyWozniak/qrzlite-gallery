@@ -8,6 +8,7 @@
 
 \defined('_JEXEC') or die;
 
+use Joomla\CMS\Cache\CacheControllerFactoryInterface;
 use Joomla\CMS\Extension\PluginInterface;
 use Joomla\CMS\Factory;
 use Joomla\CMS\Plugin\PluginHelper;
@@ -20,9 +21,10 @@ return new class () implements ServiceProviderInterface {
     {
         $container->set(
             PluginInterface::class,
-            static function () {
+            static function (Container $container): Gallery {
                 $plugin = new Gallery((array) PluginHelper::getPlugin('content', 'qrzlitegallery'));
                 $plugin->setApplication(Factory::getApplication());
+                $plugin->setCacheControllerFactory($container->get(CacheControllerFactoryInterface::class));
 
                 return $plugin;
             }

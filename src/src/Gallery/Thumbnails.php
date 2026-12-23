@@ -11,7 +11,7 @@ namespace QrzLite\Plugin\Content\Gallery\Gallery;
 \defined('_JEXEC') or die;
 
 /**
- * Thumbnails next to the photos: <folder>/thumbs/<prefix><photo>, the place and the name that YOOgallery ("thumb_")
+ * Thumbnails next to the photos: <folder>/thumbs/<prefix><photo>, the place and the names that YOOgallery ("thumb_")
  * and SIGE (no prefix) used, so the thumbnails they left are used again.
  *
  * That file is used when it has the wanted size. A second size of the same photo (another size in a tag, or after the

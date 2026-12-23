@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.0 - 2026-12
+
+- One tag of its own: `{qrzlitegallery folder="images/trip"}`, with `width`, `height` and `random="1"`. The tags of other
+  extensions (`{yoogallery}`, `{gallery}`, `{galleryrandom}`, `{kfrandom}`) are no longer read: change them in the articles
+  when you update, see *Moving from another gallery extension* in the user guide.
+- The settings that turned these tags on and off, and the base folder of `{gallery}`, are gone.
+
 ## 1.1.0 - 2026-12
 
 - The settings screen has a live preview of the look, the tags with examples, compact number fields with their units and

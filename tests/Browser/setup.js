@@ -9,7 +9,7 @@ module.exports = (config) => {
   photos('browser/one', ['alone']);
   process.env.GALLERY_PAGE = article(
     `Browser ${Date.now()}`,
-    '<p>{yoogallery src=[/images/browser]}</p><p>{gallery}browser/one{/gallery}</p>'
+    '<p>{qrzlitegallery folder="images/browser"}</p><p>{qrzlitegallery folder="images/browser/one"}</p>'
       + '<p><img class="smartresize" src="images/browser/a_first.jpg" alt="Single" width="300"></p>',
   );
 };

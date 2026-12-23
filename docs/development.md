@@ -7,6 +7,7 @@ composer install
 composer joomla      # fetch the Joomla libraries the tests load (.cache/joomla)
 composer lint        # PHP syntax, code style, PHPStan against Joomla
 composer test        # unit tests
+npm run lint:css     # the style sheets (needs npm install)
 composer coverage    # unit tests with a coverage report
 composer benchmark   # the time that thumbnails take
 composer build       # dist/plg_content_qrzlitegallery-<version>.zip
@@ -16,24 +17,25 @@ composer build       # dist/plg_content_qrzlitegallery-<version>.zip
 
 ## Architecture
 
-Joomla calls the plugin for every text that it prepares. The plugin replaces the tags in it with HTML and adds the style
-sheet and the script to the page, if there was a tag. There are no tables and no routes; the file system is the only
+Joomla calls the plugin for every text that it prepares. The plugin replaces its tag in it with HTML and adds the style
+sheet and the script to the page, if there was one. There are no tables and no routes; the file system is the only
 storage.
 
 | Class | Does | Knows Joomla |
 |---|---|---|
-| `Extension\Gallery` | listens to Joomla's events, finds the tags, adds the assets, keeps unfinished pages out of caches | yes |
+| `Extension\Gallery` | listens to Joomla's events, finds the tag, adds the assets, keeps unfinished pages out of caches | yes |
 | `Gallery\Options` | the settings, checked: a wrong value counts as the default | only `Registry` |
 | `Gallery\Renderer` | the HTML of galleries, random photos and single photos | only `Text` |
 | `Gallery\Folder` | a folder inside `images/` and its photos; refuses every other path | no |
 | `Gallery\Size` | a thumbnail size, and whether a file has it | no |
 | `Gallery\Thumbnails` | finds and makes thumbnails | no |
-| `Field\UnitField`, `Field\PreviewField`, `Rule\ImagesFolderRule` | the settings screen | yes |
+| `Field\UnitField`, `Field\PreviewField` | the settings screen | yes |
 
 `js/lightbox.js` and `js/settings.js` are plain scripts without a build step or a library.
 
 Decisions worth knowing before a change:
 
+- **One tag, and only its own.** Tags of other extensions are left alone, so the plugin can be next to them.
 - **A content plugin, not a system plugin.** It is loaded only where content is prepared.
 - **Settings reach the CSS as custom properties** (`--qg-…`), written by `Options::look()`. The settings screen uses the
   same function and the same style sheet for its preview, so the two cannot differ.
@@ -65,7 +67,7 @@ when it is opened, and the next one after it.
 
 | Tests | Where | What they cover |
 |---|---|---|
-| Unit | `tests/Unit` | tags, paths that must be refused, sizes, all eight EXIF orientations, the time limit, settings, languages, manifest. At least 95% of the statements |
+| Unit | `tests/Unit` | the tag, paths that must be refused, sizes, all eight EXIF orientations, the time limit, settings, languages, manifest. At least 95% of the statements |
 | Installation | `tests/Integration/smoke.sh` | a fresh Joomla: install, pages, search index, page cache with an unfinished gallery, update, removal |
 | Browser | `tests/Browser` | lightbox by mouse, keyboard and touch, without JavaScript, accessibility (axe); the settings screen, its preview, saving and refused values |
 

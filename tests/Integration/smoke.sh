@@ -30,7 +30,7 @@ params '{}'
 mkdir -p "$site/images/trip"
 # shellcheck disable=SC2016
 php -r 'foreach (["old_church", "river"] as $n) { imagejpeg(imagecreatetruecolor(800, 600), "$argv[1]/$n.jpg"); }' "$site/images/trip"
-article=$(php "$here/article.php" "$site" "Trip" '<p>Words</p><p>{yoogallery src=[/images/trip] width=[200]}</p><p>{gallery}trip{/gallery}</p><p><img class="smartresize" src="images/trip/river.jpg" alt="River" width="300"></p>')
+article=$(php "$here/article.php" "$site" "Trip" '<p>Words</p><p>{qrzlitegallery folder="images/trip" width="200"}</p><p>{qrzlitegallery folder="images/trip"}</p><p><img class="smartresize" src="images/trip/river.jpg" alt="River" width="300"></p>')
 
 serve
 trap 'kill $server' EXIT
@@ -44,7 +44,7 @@ has "the style sheet" 'media/plg_content_qrzlitegallery/css/gallery.css'
 has "the look" '--qg-gap:14px 18px;'
 has "the script" 'media/plg_content_qrzlitegallery/js/lightbox.js'
 has "the translated labels" '"next":"Next photo"'
-hasnot "no tag is left" '{yoogallery'
+hasnot "no tag is left" '{qrzlitegallery'
 hasnot "no gallery inside a paragraph" '<p><ul'
 hasnot "single photos stay by default" 'qg-zoom'
 [ "$(find "$site/images/trip/thumbs" -type f | wc -l)" = 2 ] || fail "two thumbnails expected"
@@ -61,7 +61,7 @@ hasnot "no script without the lightbox" 'lightbox.js'
 
 joomla finder:index -n > "$work/finder.txt" 2>&1 || { cat "$work/finder.txt"; fail "finder:index"; }
 [ "$(db "SELECT COUNT(*) FROM jt_finder_terms WHERE term = 'words'")" -ge 1 ] || fail "the article is not in the search index"
-[ "$(db "SELECT COUNT(*) FROM jt_finder_terms WHERE term LIKE '%yoogallery%'")" = 0 ] || fail "the tag is in the search index"
+[ "$(db "SELECT COUNT(*) FROM jt_finder_terms WHERE term LIKE '%qrzlitegallery%'")" = 0 ] || fail "the tag is in the search index"
 echo "ok: the search index has the text and no tag"
 
 # A gallery with more new photos than one view has time for, with Joomla's page cache and view cache on
@@ -69,7 +69,7 @@ params '{}'
 mkdir -p "$site/images/large"
 # shellcheck disable=SC2016
 php -d memory_limit=512M -r '$i = imagecreatetruecolor(5000, 4000); imagejpeg($i, "$argv[1]/01.jpg"); for ($n = 2; $n <= 12; $n++) { copy("$argv[1]/01.jpg", sprintf("%s/%02d.jpg", $argv[1], $n)); }' "$site/images/large"
-large=$(php "$here/article.php" "$site" "Large" '<p>{gallery}large{/gallery}</p>')
+large=$(php "$here/article.php" "$site" "Large" '<p>{qrzlitegallery folder="images/large"}</p>')
 joomla config:set caching=1 -n > /dev/null
 db "UPDATE jt_extensions SET enabled = 1 WHERE type = 'plugin' AND folder = 'system' AND element = 'cache'"
 kill "$server"; wait "$server" 2> /dev/null || true

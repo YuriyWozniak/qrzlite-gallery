@@ -109,12 +109,12 @@ final class PluginTest extends TestCase
         return $page;
     }
 
-    public function testYooGallery(): void
+    public function testGallery(): void
     {
         $this->photo('images/trip/old_church.jpg');
         $this->photo('images/trip/a&b.png', 100, 50);
 
-        $html = $this->prepare('<p>Before</p><p>{yoogallery src=[/images/trip] height=[150]}</p><p>After</p>');
+        $html = $this->prepare('<p>Before</p><p>{qrzlitegallery folder="images/trip" height="150"}</p><p>After</p>');
 
         $this->assertMatchesRegularExpression('#^<p>Before</p><ul class="qg-gallery" role="list">.*</ul><p>After</p>$#', $html);
         $this->assertStringContainsString('<a href="/images/trip/old_church.jpg" title="Old Church" data-qg-group="qg', $html);
@@ -130,27 +130,31 @@ final class PluginTest extends TestCase
     {
         $this->photo('images/trip/a.jpg');
         $plugin = $this->plugin();
-        $first  = $this->prepareWith($plugin, '{gallery}trip{/gallery}');
-        $second = $this->prepareWith($plugin, '{gallery}trip{/gallery}');
+        $first  = $this->prepareWith($plugin, '{qrzlitegallery folder="images/trip"}');
+        $second = $this->prepareWith($plugin, '{qrzlitegallery folder="images/trip"}');
 
         $this->assertCount(3, $this->styles);
         $this->assertNotSame($first, $second, 'Two galleries of one folder are two series');
     }
 
-    public function testGalleryTagStartsFromTheBaseFolder(): void
+    public function testWhatEditorsMakeOfTheTag(): void
     {
         $this->photo('images/stories/trip/a.jpg');
 
-        $this->assertStringContainsString('/images/stories/trip/a.jpg', $this->prepare('{gallery} trip/ {/gallery}', ['base_folder' => 'images/stories']));
-        $this->assertStringContainsString('/images/stories/trip/a.jpg', $this->prepare('{gallery}<span>stories/trip</span>{/gallery}'));
-        $this->assertSame('', $this->prepare('{gallery}{/gallery}'));
+        foreach ([
+            '{qrzlitegallery folder="/images/stories/trip/"}',
+            '{qrzlitegallery folder=&quot;images/stories/trip&quot;}',
+            '{qrzlitegallery&nbsp;width="140"&nbsp; folder = "<span>images/stories/trip</span>"}',
+        ] as $tag) {
+            $this->assertStringContainsString('<a href="/images/stories/trip/a.jpg"', $this->prepare($tag), $tag);
+        }
     }
 
     public function testASiteInAFolder(): void
     {
         $this->siteAt('/joomla');
         $this->photo('images/trip/a.jpg');
-        $html = $this->prepare('{gallery}trip{/gallery}<img class="big" src="/joomla/images/trip/a.jpg">', ['zoom' => 1, 'zoom_class' => 'big']);
+        $html = $this->prepare('{qrzlitegallery folder="images/trip"}<img class="big" src="/joomla/images/trip/a.jpg">', ['zoom' => 1, 'zoom_class' => 'big']);
 
         $this->assertStringContainsString('<a href="/joomla/images/trip/a.jpg" title="A"', $html);
         $this->assertStringContainsString('src="/joomla/images/trip/thumbs/thumb_a.jpg"', $html);
@@ -161,19 +165,19 @@ final class PluginTest extends TestCase
     {
         $this->photo('images/trip/a.jpg');
 
-        foreach (['{kfrandom src=[/images/trip/] width=[140]}', '{galleryrandom src=[/images/trip/] width=[140]}'] as $tag) {
-            $this->assertMatchesRegularExpression('#^<div class="qg-random qg-frame"><a href="/images/trip/a.jpg".* width="140" height="105"#', $this->prepare($tag));
-        }
+        $tag = '{qrzlitegallery folder="images/trip" width="140" random="1"}';
 
-        $this->assertStringStartsWith('<div class="qg-random">', $this->prepare('{galleryrandom}', ['base_folder' => 'images/trip', 'random_frame' => 0]));
-        $this->assertSame('', $this->prepare('{galleryrandom src=[/images/none]}'));
+        $this->assertMatchesRegularExpression('#^<div class="qg-random qg-frame"><a href="/images/trip/a.jpg".* width="140" height="105"#', $this->prepare($tag));
+        $this->assertStringStartsWith('<div class="qg-random">', $this->prepare($tag, ['random_frame' => 0]));
+        $this->assertStringStartsWith('<ul class="qg-gallery"', $this->prepare('{qrzlitegallery folder="images/trip" random="0"}'));
+        $this->assertSame('', $this->prepare('{qrzlitegallery folder="images/none" random="1"}'));
     }
 
     public function testATagInsideAParagraphWithTextKeepsTheParagraph(): void
     {
-        $this->assertSame('<p>See </p>', $this->prepare('<p>See {gallery}none{/gallery}</p>'));
-        $this->assertSame('<p> and more</p>', $this->prepare('<p>{gallery}none{/gallery} and more</p>'));
-        $this->assertSame('', $this->prepare('<p style="text-align:center">&nbsp;{gallery}none{/gallery}&nbsp;</p>'));
+        $this->assertSame('<p>See </p>', $this->prepare('<p>See {qrzlitegallery folder="images/none"}</p>'));
+        $this->assertSame('<p> and more</p>', $this->prepare('<p>{qrzlitegallery folder="images/none"} and more</p>'));
+        $this->assertSame('', $this->prepare('<p style="text-align:center">&nbsp;{qrzlitegallery folder="images/none"}&nbsp;</p>'));
     }
 
     /**
@@ -182,11 +186,11 @@ final class PluginTest extends TestCase
     public static function refused(): array
     {
         return [
-            'outside images' => ['{yoogallery src=[/administrator]}'],
-            'up'             => ['{yoogallery src=[/images/../media]}'],
-            'up from base'   => ['{gallery}../media{/gallery}'],
-            'encoded up'     => ['{gallery}&#46;&#46;/media{/gallery}'],
-            'no folder'      => ['{yoogallery width=[200]}'],
+            'outside images' => ['{qrzlitegallery folder="administrator"}'],
+            'up'             => ['{qrzlitegallery folder="images/../media"}'],
+            'no attributes'  => ['{qrzlitegallery}'],
+            'encoded up'     => ['{qrzlitegallery folder="images/&#46;&#46;/media"}'],
+            'no folder'      => ['{qrzlitegallery width="200"}'],
         ];
     }
 
@@ -202,14 +206,18 @@ final class PluginTest extends TestCase
         mkdir(JPATH_ROOT . '/images/trip', 0777, true);
         file_put_contents(JPATH_ROOT . '/images/trip/a.jpg', 'text');
 
-        $this->assertSame('', $this->prepare('{gallery}trip{/gallery}'));
-        $this->assertSame('', $this->prepare('{galleryrandom src=[images/trip]}'));
+        $this->assertSame('', $this->prepare('{qrzlitegallery folder="images/trip"}'));
+        $this->assertSame('', $this->prepare('{qrzlitegallery folder="images/trip" random="1"}'));
     }
 
-    public function testATagThatIsOffStays(): void
+    public function testTagsOfOtherExtensionsStay(): void
     {
         $this->photo('images/trip/a.jpg');
-        $this->assertSame('{gallery}trip{/gallery}', $this->prepare('{gallery}trip{/gallery}', ['tag_gallery' => 0]));
+
+        foreach (['{gallery}trip{/gallery}', '{yoogallery src=[/images/trip]}', '{kfrandom src=[/images/trip]}', '{qrzlitegallerys folder="images/trip"}'] as $tag) {
+            $this->assertSame($tag, $this->prepare($tag));
+        }
+
         $this->assertSame([], $this->styles);
     }
 
@@ -230,7 +238,7 @@ final class PluginTest extends TestCase
     public function testTitles(string $titles, string $title, string $alt): void
     {
         $this->photo('images/trip/стара_церква-2.jpg');
-        $html = $this->prepare('{gallery}trip{/gallery}', ['titles' => $titles, 'css_class' => 'vv']);
+        $html = $this->prepare('{qrzlitegallery folder="images/trip"}', ['titles' => $titles, 'css_class' => 'vv']);
 
         $this->assertStringContainsString('.jpg"' . $title . ' data-qg-group', $html);
         $this->assertStringContainsString($alt, $html);
@@ -241,7 +249,7 @@ final class PluginTest extends TestCase
     {
         $this->photo('images/trip/a.jpg');
 
-        $this->assertStringNotContainsString('data-qg-group', $this->prepare('{gallery}trip{/gallery}', ['lightbox' => 0]));
+        $this->assertStringNotContainsString('data-qg-group', $this->prepare('{qrzlitegallery folder="images/trip"}', ['lightbox' => 0]));
         $this->assertCount(2, $this->styles);
         $this->assertSame([], $this->scriptOptions);
     }
@@ -285,7 +293,7 @@ final class PluginTest extends TestCase
     public function testTheSearchIndexAndFeedsGetNoTags(): void
     {
         $this->photo('images/trip/a.jpg');
-        $text = '<p>Text</p><p>{gallery}trip{/gallery}</p>{kfrandom src=[/images/trip]}{yoogallery src=[/images/trip]}';
+        $text = '<p>Text</p><p>{qrzlitegallery folder="images/trip"}</p>{qrzlitegallery folder="images/trip" random="1"}';
 
         $this->assertSame('<p>Text</p>', $this->prepare($text, [], 'com_finder.indexer', $this->app($this->page(), 'administrator')));
         $this->assertSame('<p>Text</p>', $this->prepare($text, [], 'com_content.category', $this->app($this->createStub(FeedDocument::class))));
@@ -294,7 +302,7 @@ final class PluginTest extends TestCase
 
     public function testTheAdministratorAndOtherItemsStayAsTheyAre(): void
     {
-        $this->assertSame('{gallery}trip{/gallery}', $this->prepare('{gallery}trip{/gallery}', [], 'com_content.article', $this->app($this->page(), 'administrator')));
+        $this->assertSame('{qrzlitegallery folder="images/trip"}', $this->prepare('{qrzlitegallery folder="images/trip"}', [], 'com_content.article', $this->app($this->page(), 'administrator')));
         $this->assertSame('', $this->prepare(''));
     }
 
@@ -339,7 +347,7 @@ final class PluginTest extends TestCase
 
         $plugin = $this->hurried($app);
         $plugin->setCacheControllerFactory($factory);
-        $html = $this->prepareWith($plugin, '{gallery}trip{/gallery}');
+        $html = $this->prepareWith($plugin, '{qrzlitegallery folder="images/trip"}');
         $this->assertStringContainsString('<img src="/images/trip/a.jpg" alt="A" width="200" height="150"', $html);
 
         $plugin->onAfterRender();
@@ -361,7 +369,7 @@ final class PluginTest extends TestCase
         $app->expects($this->never())->method('setHeader');
         $plugin = $this->plugin([], $app);
 
-        foreach (['no tag', '{gallery}trip{/gallery}'] as $text) {
+        foreach (['no tag', '{qrzlitegallery folder="images/trip"}'] as $text) {
             $this->prepareWith($plugin, $text);
             $plugin->onAfterRender();
             $event = new IsExcludedEvent('onPageCacheIsExcluded');

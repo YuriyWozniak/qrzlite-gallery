@@ -36,14 +36,6 @@ final class Options
     }
 
     /**
-     * The folder that {gallery} tags start from: images, or a folder in it.
-     */
-    public function baseFolder(): string
-    {
-        return Folder::clean((string) $this->params->get('base_folder', 'images')) ?? 'images';
-    }
-
-    /**
      * The thumbnail size: the width or the height given in a tag (the height wins), else the settings.
      *
      * @param  array<string, string>  $tag

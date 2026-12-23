@@ -36,10 +36,9 @@ final class OptionsTest extends TestCase
         $this->assertEquals($saved->size(), $new->size());
         $this->assertEquals($saved->thumbnails(), $new->thumbnails());
         $this->assertSame($saved->titles(), $new->titles());
-        $this->assertSame($saved->baseFolder(), $new->baseFolder());
         $this->assertSame($saved->zoomClass(), $new->zoomClass());
 
-        foreach (['tag_yoogallery', 'tag_gallery', 'tag_random', 'random_frame', 'lightbox', 'counter'] as $on) {
+        foreach (['random_frame', 'lightbox', 'counter'] as $on) {
             $this->assertSame('1', $form[$on], $on);
         }
 
@@ -51,14 +50,13 @@ final class OptionsTest extends TestCase
     public function testWrongValuesCountAsTheDefaults(): void
     {
         $wrong = self::options([
-            'base_folder'  => '../tmp', 'size_by' => 'area', 'size' => 'big', 'quality' => '', 'naming' => 'x', 'titles' => 'x',
+            'size_by'      => 'area', 'size' => 'big', 'quality' => '', 'naming' => 'x', 'titles' => 'x',
             'border_color' => 'red;}body{display:none', 'hover_color' => '#12', 'shadow' => 'x', 'radius' => 'x',
         ]);
 
         $this->assertSame(self::options()->css(), $wrong->css());
         $this->assertEquals(self::options()->size(), $wrong->size());
         $this->assertEquals(self::options()->thumbnails(), $wrong->thumbnails());
-        $this->assertSame('images', $wrong->baseFolder());
         $this->assertSame('words', $wrong->titles());
     }
 

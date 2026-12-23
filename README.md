@@ -1,9 +1,12 @@
 # QrzLite Gallery
 
-A Joomla 5 and 6 content plugin that shows folders of photos as galleries, with a lightbox. It understands the tags of
-YOOgallery and SIGE and uses the thumbnails they left, so the articles of an old site need no change.
+A Joomla 5 and 6 content plugin that shows folders of photos as galleries, with a lightbox:
 
-- **From folders.** Put photos in a folder below `images/` and name it in a tag. No albums to manage, no database.
+```
+{qrzlitegallery folder="images/trip"}
+```
+
+- **From folders.** Put photos in a folder below `images/` and name it in the tag. No albums to manage, no database.
 - **Thumbnails** are made on the first views, next to the photos, and again when a photo is replaced.
 - **Lightbox** without jQuery: arrow keys, swipe, Esc, photo counter, titles. Without JavaScript the links open the
   photos.
@@ -30,12 +33,12 @@ Updates show in *System → Update → Extensions* and in `update:extensions:che
 ## Quick start
 
 1. Upload photos to a folder, for example `images/trip`, in *Content → Media*.
-2. Write `{yoogallery src=[/images/trip]}` on a line of its own in an article.
+2. Write `{qrzlitegallery folder="images/trip"}` on a line of its own in an article.
 3. Open the article on the site. The first view takes longer, because the thumbnails are made then.
 
 ## Documentation
 
-- [User guide](docs/user-guide.md): tags, every setting, thumbnails, styles, caches, solving problems.
+- [User guide](docs/user-guide.md): the tag, every setting, thumbnails, styles, caches, solving problems.
 - [Посібник українською](docs/user-guide.uk.md)
 - [Development](docs/development.md): architecture, performance, tests, releases.
 - [Contributing](CONTRIBUTING.md), [security policy](SECURITY.md), [changelog](CHANGELOG.md).

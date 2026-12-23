@@ -23,9 +23,9 @@ test.beforeEach(async ({ page }) => {
 });
 test.afterEach(() => expect(errors).toEqual([]));
 
-test('every text is translated and the tags are explained', async ({ page }) => {
+test('every text is translated and the tag is explained', async ({ page }) => {
   expect(await page.locator('#style-form').innerHTML()).not.toMatch(/PLG_CONTENT_QRZLITEGALLERY|COM_PLUGINS_\w+_FIELDSET/);
-  await expect(page.getByText('{yoogallery src=[/images/folder]}')).toBeVisible();
+  await expect(page.getByText('{qrzlitegallery folder="images/folder"}')).toBeVisible();
 });
 
 test('the preview follows the fields', async ({ page }) => {
@@ -71,15 +71,6 @@ test('saved settings are on the site', async ({ page }) => {
   await page.goto(process.env.GALLERY_PAGE);
   await expect(page.locator('.qg-gallery').first()).toHaveCSS('row-gap', '25px');
   await expect(page.locator('.qg-gallery').first()).toHaveClass('qg-gallery my-photos');
-});
-
-test('a base folder that does not exist is refused', async ({ page }) => {
-  await field(page, 'base_folder').fill('images/none');
-  await save(page);
-  await message(page, 'The base folder must be an existing folder');
-  await field(page, 'base_folder').fill('images/browser');
-  await save(page);
-  await message(page, 'Plugin saved.');
 });
 
 test('a number out of its range is not saved', async ({ page }) => {

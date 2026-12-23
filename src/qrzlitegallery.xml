@@ -6,7 +6,7 @@
     <copyright>(C) 2026 Yuriy Wozniak</copyright>
     <license>GNU General Public License version 2 or later; see LICENSE</license>
     <authorUrl>https://github.com/YuriyWozniak/qrzlite-gallery</authorUrl>
-    <version>1.1.0</version>
+    <version>1.2.0</version>
     <description>PLG_CONTENT_QRZLITEGALLERY_XML_DESCRIPTION</description>
     <namespace path="src">QrzLite\Plugin\Content\Gallery</namespace>
     <files>
@@ -23,7 +23,6 @@
         <fields
             name="params"
             addfieldprefix="QrzLite\Plugin\Content\Gallery\Field"
-            addruleprefix="QrzLite\Plugin\Content\Gallery\Rule"
             >
             <fieldset name="basic">
                 <field
@@ -33,65 +32,17 @@
                     description="PLG_CONTENT_QRZLITEGALLERY_NOTE_TAGS"
                 />
                 <field
-                    name="tag_yoogallery"
-                    type="radio"
-                    layout="joomla.form.field.radio.switcher"
-                    label="PLG_CONTENT_QRZLITEGALLERY_FIELD_TAG_YOOGALLERY_LABEL"
-                    description="PLG_CONTENT_QRZLITEGALLERY_FIELD_TAG_YOOGALLERY_DESC"
-                    default="1"
-                    validate="options"
-                    >
-                    <option value="0">JNO</option>
-                    <option value="1">JYES</option>
-                </field>
-                <field
-                    name="tag_gallery"
-                    type="radio"
-                    layout="joomla.form.field.radio.switcher"
-                    label="PLG_CONTENT_QRZLITEGALLERY_FIELD_TAG_GALLERY_LABEL"
-                    description="PLG_CONTENT_QRZLITEGALLERY_FIELD_TAG_GALLERY_DESC"
-                    default="1"
-                    validate="options"
-                    >
-                    <option value="0">JNO</option>
-                    <option value="1">JYES</option>
-                </field>
-                <field
-                    name="tag_random"
-                    type="radio"
-                    layout="joomla.form.field.radio.switcher"
-                    label="PLG_CONTENT_QRZLITEGALLERY_FIELD_TAG_RANDOM_LABEL"
-                    description="PLG_CONTENT_QRZLITEGALLERY_FIELD_TAG_RANDOM_DESC"
-                    default="1"
-                    validate="options"
-                    >
-                    <option value="0">JNO</option>
-                    <option value="1">JYES</option>
-                </field>
-                <field
                     name="random_frame"
                     type="radio"
                     layout="joomla.form.field.radio.switcher"
                     label="PLG_CONTENT_QRZLITEGALLERY_FIELD_RANDOM_FRAME_LABEL"
                     description="PLG_CONTENT_QRZLITEGALLERY_FIELD_RANDOM_FRAME_DESC"
                     default="1"
-                    showon="tag_random:1"
                     validate="options"
                     >
                     <option value="0">JNO</option>
                     <option value="1">JYES</option>
                 </field>
-                <field
-                    name="base_folder"
-                    type="text"
-                    label="PLG_CONTENT_QRZLITEGALLERY_FIELD_BASE_FOLDER_LABEL"
-                    description="PLG_CONTENT_QRZLITEGALLERY_FIELD_BASE_FOLDER_DESC"
-                    default="images"
-                    filter="trim"
-                    validate="ImagesFolder"
-                    message="PLG_CONTENT_QRZLITEGALLERY_FIELD_BASE_FOLDER_MESSAGE"
-                    showon="tag_gallery:1[OR]tag_random:1"
-                />
             </fieldset>
             <fieldset name="thumbnails" label="PLG_CONTENT_QRZLITEGALLERY_FIELDSET_THUMBNAILS">
                 <field

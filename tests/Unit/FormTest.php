@@ -9,44 +9,14 @@ use Joomla\CMS\Form\Form;
 use Joomla\CMS\Language\Language;
 use Joomla\CMS\WebAsset\WebAssetManager;
 use Joomla\CMS\WebAsset\WebAssetRegistry;
-use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use QrzLite\Plugin\Content\Gallery\Field\PreviewField;
-use QrzLite\Plugin\Content\Gallery\Rule\ImagesFolderRule;
-use QrzLite\Tests\Support\Photos;
 
 /**
- * The plugin's own form fields and rule.
+ * The plugin's own form field.
  */
 final class FormTest extends TestCase
 {
-    use Photos;
-
-    /**
-     * @return array<string, array{string|null, bool}>
-     */
-    public static function folders(): array
-    {
-        return [
-            'nothing'           => [null, true],
-            'empty'             => ['', true],
-            'images'            => ['images', true],
-            'a folder in it'    => ['/images/trip/', true],
-            'a missing folder'  => ['images/none', false],
-            'outside images'    => ['media', false],
-            'out of images'     => ['images/../media', false],
-            'a file, no folder' => ['images/trip/a.jpg', false],
-        ];
-    }
-
-    #[DataProvider('folders')]
-    public function testTheBaseFolder(?string $value, bool $valid): void
-    {
-        $this->photo('images/trip/a.jpg');
-
-        $this->assertSame($valid, (new ImagesFolderRule())->test(new \SimpleXMLElement('<field/>'), $value));
-    }
-
     public function testThePreviewHasTheSavedLook(): void
     {
         $language = $this->createStub(Language::class);

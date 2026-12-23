@@ -25,11 +25,11 @@ use QrzLite\Plugin\Content\Gallery\Gallery\Options;
 use QrzLite\Plugin\Content\Gallery\Gallery\Renderer;
 
 /**
- * Photo galleries from folders, with the tags of older gallery extensions, so articles need no change:
+ * Photo galleries from folders, named in a tag:
  *
- *   {yoogallery src=[/images/trip] width=[200]}   all photos of a folder (YOOgallery)
- *   {gallery}trip{/gallery}                       the same, the folder is below the base folder (SIGE)
- *   {galleryrandom src=[/images/trip]}            one random photo; {kfrandom} is its older name
+ *   {qrzlitegallery folder="images/trip"}               all photos of a folder
+ *   {qrzlitegallery folder="images/trip" width="140"}   the same with another thumbnail size (or height="...")
+ *   {qrzlitegallery folder="images/trip" random="1"}    one random photo
  *
  * and single photos with a CSS class that open full size.
  */
@@ -39,12 +39,7 @@ final class Gallery extends CMSPlugin implements SubscriberInterface, CacheContr
 
     private const ASSETS = 'plg_content_qrzlitegallery';
 
-    /** Setting => tag. A tag alone in a paragraph takes the paragraph with it: a list cannot be inside one. */
-    private const TAGS = [
-        'tag_yoogallery' => '\{yoogallery\s+(?<attributes>[^}]*)\}',
-        'tag_gallery'    => '\{gallery\}(?<folder>.*?)\{/gallery\}',
-        'tag_random'     => '\{(?:galleryrandom|kfrandom)\b(?<attributes>[^}]*)\}',
-    ];
+    private const TAG = 'qrzlitegallery';
 
     private ?Renderer $renderer = null;
 
@@ -74,7 +69,7 @@ final class Gallery extends CMSPlugin implements SubscriberInterface, CacheContr
 
         // The search index needs the words of the article only. It is also built in the administrator and the console.
         if ($event->getContext() === 'com_finder.indexer') {
-            $item->text = $this->replaceTags($item->text, $options, static fn (): string => '');
+            $item->text = $this->replaceTags($item->text, static fn (): string => '');
 
             return;
         }
@@ -89,7 +84,7 @@ final class Gallery extends CMSPlugin implements SubscriberInterface, CacheContr
 
         // Feeds and other formats have no styles and no lightbox
         if (!$document instanceof HtmlDocument) {
-            $item->text = $this->replaceTags($item->text, $options, static fn (): string => '');
+            $item->text = $this->replaceTags($item->text, static fn (): string => '');
 
             return;
         }
@@ -98,21 +93,11 @@ final class Gallery extends CMSPlugin implements SubscriberInterface, CacheContr
         $before   = $item->text;
         $text     = $this->replaceTags(
             $before,
-            $options,
-            function (string $tag, array $match) use ($options, $renderer): string {
+            function (array $tag) use ($renderer): string {
                 $this->loadLanguage();
+                $folder = $tag['folder'] ?? '';
 
-                if ($tag === 'tag_gallery') {
-                    $folder = trim(self::plain($match['folder']), " \t\n\r/\\");
-
-                    return $folder === '' ? '' : $renderer->gallery($options->baseFolder() . '/' . $folder);
-                }
-
-                $attributes = self::attributes($match['attributes']);
-
-                return $tag === 'tag_random'
-                    ? $renderer->random($attributes['src'] ?? $options->baseFolder(), $attributes)
-                    : $renderer->gallery($attributes['src'] ?? '', $attributes);
+                return (int) ($tag['random'] ?? 0) === 1 ? $renderer->random($folder, $tag) : $renderer->gallery($folder, $tag);
             }
         );
         $class = $options->zoomClass();
@@ -168,33 +153,27 @@ final class Gallery extends CMSPlugin implements SubscriberInterface, CacheContr
     }
 
     /**
-     * @param  callable(string, array<string>): string  $replace  Gets the setting of the tag and the match
+     * A tag alone in a paragraph takes the paragraph with it: a list cannot be inside one.
+     *
+     * @param  callable(array<string, string>): string  $replace  Gets what the tag says: folder, width, height, random
      */
-    private function replaceTags(string $text, Options $options, callable $replace): string
+    private function replaceTags(string $text, callable $replace): string
     {
-        foreach (self::TAGS as $tag => $pattern) {
-            if (!$options->on($tag)) {
-                continue;
-            }
-
-            $text = preg_replace_callback(
-                '#(?<open><p\b[^>]*>(?:\s|&nbsp;)*)?' . $pattern . '(?(open)(?:\s|&nbsp;)*</p>)#s',
-                static fn (array $match): string => $replace($tag, $match),
-                $text
-            ) ?? $text;
-        }
-
-        return $text;
+        return preg_replace_callback(
+            '#(?<open><p\b[^>]*>(?:\s|&nbsp;)*)?\{' . self::TAG . '\b(?<attributes>[^}]*)\}(?(open)(?:\s|&nbsp;)*</p>)#',
+            static fn (array $match): string => $replace(self::attributes($match['attributes'])),
+            $text
+        ) ?? $text;
     }
 
     /**
-     * src=[...] width=[...] height=[...]
+     * folder="..." width="..." height="..." random="..."
      *
      * @return array<string, string>
      */
     private static function attributes(string $text): array
     {
-        preg_match_all('#(\w+)\s*=\s*\[([^\]]*)\]#', self::plain($text), $matches, PREG_SET_ORDER);
+        preg_match_all('#(\w+)\s*=\s*"([^"]*)"#', self::plain($text), $matches, PREG_SET_ORDER);
 
         return array_column($matches, 2, 1);
     }

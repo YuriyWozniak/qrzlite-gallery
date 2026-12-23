@@ -2,7 +2,7 @@
 
 [Українською](user-guide.uk.md)
 
-- [Tags](#tags)
+- [The tag](#the-tag)
 - [Settings](#settings)
 - [Thumbnails](#thumbnails)
 - [Styles of your own](#styles-of-your-own)
@@ -10,23 +10,26 @@
 - [Moving from another gallery extension](#moving-from-another-gallery-extension)
 - [Solving problems](#solving-problems)
 
-## Tags
+## The tag
 
-| Tag | Shows |
+```
+{qrzlitegallery folder="images/trip"}
+```
+
+| Attribute | What it does |
 |---|---|
-| `{yoogallery src=[/images/trip]}` | all photos of the folder; the path starts at the site root |
-| `{yoogallery src=[/images/trip] width=[140]}` | the same with thumbnails 140 px wide |
-| `{yoogallery src=[/images/trip] height=[100]}` | the same with thumbnails 100 px high; with both, the height counts |
-| `{gallery}trip{/gallery}` | all photos of a folder inside the **Base Folder** (`images` by default) |
-| `{galleryrandom src=[/images/trip] width=[140]}` | one random photo; `{kfrandom …}` is the same tag |
+| `folder="images/trip"` | The folder of the photos, from the site root. It must be `images` or inside it |
+| `width="140"` | Thumbnails 140 px wide instead of the size in the settings |
+| `height="100"` | Thumbnails 100 px high; with both, the height counts |
+| `random="1"` | One random photo of the folder instead of all |
 
-Write a tag on a line of its own. Tags work in articles and wherever Joomla prepares content, such as *Custom* modules
+Write the tag on a line of its own. It works in articles and wherever Joomla prepares content, such as *Custom* modules
 with **Prepare Content** on.
 
 - Photos are sorted by file name: name them `01.jpg`, `02.jpg`, … to choose the order.
 - JPEG, PNG, GIF, WebP and AVIF files are shown. Subfolders are not.
 - Only folders inside `images/` work. A tag with any other folder, or with an empty one, shows nothing.
-- The tags are left out of the Smart Search index. Joomla's own category feeds do not run content plugins, so a tag in
+- The tag is left out of the Smart Search index. Joomla's own category feeds do not run content plugins, so a tag in
   an intro text shows there as it is.
 
 ### Single photos
@@ -44,9 +47,7 @@ fields.
 
 | Setting | Default | What it does |
 |---|---|---|
-| {yoogallery} Tag, {gallery} Tag, Random Photo Tag | Yes | Turns a tag off, for example when another extension uses it. The text of a tag that is off stays on the page |
 | Random Photo Frame | Yes | Shows the random photo like an instant photo, slightly turned |
-| Base Folder | `images` | Where `{gallery}` tags start, and where a random photo without `src` comes from. The folder must exist |
 
 ### Thumbnails
 
@@ -55,7 +56,7 @@ fields.
 | Size By | Width | The side that **Size** sets: width, height or the longest side. The photo keeps its proportions |
 | Size | 200 px | 20 to 2000. `width` or `height` in a tag replaces it for that tag |
 | Quality | 82 % | Of new JPEG, WebP and AVIF thumbnails, 30 to 100. Existing thumbnails stay as they are |
-| File Names | `thumb_photo.jpg` | How thumbnails are named: as YOOgallery (`thumb_photo.jpg`) or as SIGE (`photo.jpg`) |
+| File Names | `thumb_photo.jpg` | How thumbnails are named: `thumb_photo.jpg`, as YOOgallery did, or `photo.jpg`, as SIGE did |
 
 ### Look
 
@@ -138,10 +139,20 @@ gallery still misses thumbnails, the plugin keeps the page out of Joomla's page 
 
 ## Moving from another gallery extension
 
-1. Install and enable this plugin.
-2. Turn off the old extension, so that only one of them replaces the tags.
-3. Set **Size By**, **Size** and **File Names** as the old extension had them; its thumbnails are then used again.
+The plugin reads only its own tag, so the tags in your articles and modules have to change:
+
+| Old tag | New tag |
+|---|---|
+| YOOgallery: `{yoogallery src=[/images/trip] width=[200]}` | `{qrzlitegallery folder="images/trip" width="200"}` |
+| SIGE: `{gallery}trip{/gallery}` | `{qrzlitegallery folder="images/trip"}` |
+| QrzLite Gallery before 1.2: `{galleryrandom src=[/images/trip]}` or `{kfrandom …}` | `{qrzlitegallery folder="images/trip" random="1"}` |
+
+1. Back up the site. Install and enable this plugin.
+2. Set **Size By**, **Size** and **File Names** as the old extension had them; its thumbnails are then used again.
+3. Change the tags, then turn off the old extension.
 4. Clear the caches and compare a few pages.
+
+An older version of an article in Joomla's *Versions* still has the old tag: change it again after you restore one.
 
 If your template has styles for the old gallery's CSS class, put that class in **CSS Class**.
 

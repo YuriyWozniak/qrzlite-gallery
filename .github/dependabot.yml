@@ -18,6 +18,9 @@ updates:
       interval: weekly
     groups:
       php-tools:
+        patterns: ['*']
+    commit-message:
+      prefix: Dev tools
 
   - package-ecosystem: npm
     directory: /
@@ -27,4 +30,4 @@ updates:
       browser-tests:
         patterns: ['*']
     commit-message:
-      prefix: Tools
+      prefix: Dev tools

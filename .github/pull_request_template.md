@@ -9,5 +9,5 @@
 ## Checklist
 
 - [ ] The branch holds this one change only (`feature/…`, `fix/…`, `docs/…`, `ci/…`)
-- [ ] `composer lint` and `composer test` pass locally
+- [ ] `composer lint`, `npm run lint:css` and `composer test` pass locally
 - [ ] A change of behaviour has tests and a line in `CHANGELOG.md`
